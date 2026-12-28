@@ -1,0 +1,25 @@
+name: dead_and_injured
+description: Dead & Injured for Android.
+publish_to: none
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  assets:
+    - assets/battle/
+  fonts:
+    - family: Stencil
+      fonts:
+        - asset: assets/fonts/stardos-stencil-700.ttf
+          weight: 700
