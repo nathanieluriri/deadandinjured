@@ -126,9 +126,9 @@ Shipped as planned: orders, supply switches, the crates split, the match clock a
 
 ## The camera, reworked (December 2026)
 
-The owner found that the camera did not look natural. Filmed frame by frame at 60 frames a second, nearly every walk on the title turned at 1,000 to 10,000 degrees a second for a frame or two, which reads as a cut: the shots blended the point the camera looks at, and that point passed right through the lens whenever the walk had to turn round. Walks also took hairpin bends at full speed, doorways clipped their lintels, and in a match their volley flipped the view 180 degrees in under half a second, twice.
+The owner found that the camera did not look natural. Filmed frame by frame at 60 frames a second, nearly every walk on the title turned at 800 to 10,000 degrees a second for a frame or two, which reads as a cut: the shots blended the point the camera looks at, and that point passed right through the lens whenever the walk had to turn round. Walks also took hairpin bends at full speed, doorways clipped their lintels, and in a match their volley flipped the view 180 degrees in under half a second, twice.
 
-- **Turning**: framings are blended by angle, the short way round. Walks now peak at 100 to 290 degrees a second, and the camera looks where it is going, except when it backs out of a door.
+- **Turning**: framings are blended by angle, the short way round. Walks now peak at 70 to 200 degrees a second, and the camera looks where it is going, except when it backs out of a door.
 - **Weight**: the plan is followed on springs (`rig.js`), so nothing starts, stops or changes its mind with a jolt, and a phone turned mid-walk only bends the move.
 - **Walking**: the footsteps and the camera's small bob are the same steps. It ducks through doorways.
 - **Pace**: walks take 1.7 to 3.8 seconds (1.6 to 3 before). A second click still hurries one. A match's volleys take as long as before: the camera starts for the gun while the digits fly off the keypad, and goes home while the line is reinforced.
