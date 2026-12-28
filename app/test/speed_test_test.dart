@@ -2,6 +2,7 @@ import 'dart:ui';
 
 import 'package:dead_and_injured/main.dart';
 import 'package:dead_and_injured/meter.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 FrameTiming _frame(int at, {int build = 2000, int draw = 5000}) => FrameTiming(
@@ -39,6 +40,14 @@ void main() {
     tester.view.physicalSize = const Size(640, 1136);
     tester.view.devicePixelRatio = 2;
     addTearDown(tester.view.reset);
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('phone'),
+      (call) async => switch (call.method) {
+        'age' => 1200,
+        'memory' => {'total': 212.0, 'graphics': 90.0},
+        _ => {'phone': 'Some Phone With A Long Name', 'android': '14', 'ram': 2.9, 'cores': 8, 'bits': 32, 'hz': 60.0, 'gpu': 'PowerVR Rogue GE8322', 'engine': 'OpenGLES', 'saver': true},
+      },
+    );
     await tester.pumpWidget(const App());
     for (var i = 0; i < 400 && find.text('Start the test').evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
@@ -49,6 +58,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Copy results'), findsOneWidget);
+    expect(find.text('212 MB'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

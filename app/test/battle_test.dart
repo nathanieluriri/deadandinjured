@@ -6,7 +6,7 @@ import 'package:dead_and_injured/battle/book.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-const _size = ui.Size(720, 1600);
+const _size = ui.Size(432, 960);
 
 Future<void> _save(Battle battle, String name) async {
   final recorder = ui.PictureRecorder();
