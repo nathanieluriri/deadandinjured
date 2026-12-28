@@ -63,19 +63,21 @@ class _SpeedTestState extends State<SpeedTest> with SingleTickerProviderStateMix
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
-    SchedulerBinding.instance.removeTimingsCallback(_keep);
+    if (_busy) SchedulerBinding.instance.removeTimingsCallback(_keep);
     _ticker.dispose();
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (_stage != _Stage.running && _stage != _Stage.resting) return;
+    if (!_busy) return;
     if (state == AppLifecycleState.paused || state == AppLifecycleState.hidden) {
       _stopped = true;
       _halt(_Stage.ready);
     }
   }
+
+  bool get _busy => _stage == _Stage.running || _stage == _Stage.resting;
 
   Future<void> _load() async {
     try {
@@ -181,14 +183,13 @@ class _SpeedTestState extends State<SpeedTest> with SingleTickerProviderStateMix
   @override
   Widget build(BuildContext context) {
     final battle = _battle;
-    final busy = _stage == _Stage.running || _stage == _Stage.resting;
     return ColoredBox(
       color: const Color(0xFF17171B),
       child: Stack(
         fit: StackFit.expand,
         children: [
-          if (battle != null) RepaintBoundary(child: CustomPaint(painter: BattlePainter(battle), isComplex: true, willChange: busy)),
-          if (busy)
+          if (battle != null) RepaintBoundary(child: CustomPaint(painter: BattlePainter(battle), isComplex: true, willChange: _busy)),
+          if (_busy)
             _Progress(part: _part)
           else
             ColoredBox(
