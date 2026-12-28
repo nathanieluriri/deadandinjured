@@ -282,7 +282,7 @@ class _Results extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(smooth ? 'This phone keeps up' : 'Too slow here', style: _title.copyWith(fontSize: 34, color: smooth ? _green : _red)),
+        Text(smooth ? 'This phone keeps up' : 'This phone falls behind', style: _title.copyWith(fontSize: 30, color: smooth ? _green : _red)),
         const SizedBox(height: 6),
         Text(phone.line, style: const TextStyle(fontSize: 13)),
         const SizedBox(height: 20),
