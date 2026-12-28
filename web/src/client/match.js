@@ -442,7 +442,7 @@ export class MatchView {
       this.input = "";
       this.renderSlots();
       for (const b of this.el.rps.querySelectorAll("button")) b.classList.remove("picked");
-      await (this.app.title.exitTo("supply") || this.dir.shot("supply", prev ? 1.2 : 0.01));
+      await (this.app.title.exitTo("supply") || this.dir.shot("supply", prev ? 1.7 : 0.01));
       this.banner("Supply draw");
       this.note(this.drawNote(s));
     } else if (phase === "deploy") {
@@ -453,7 +453,7 @@ export class MatchView {
       this.dir.crate(true);
       this.desk.reset({ restore: false });
       this.desk.open("aim");
-      await this.dir.shot("deploy", prev ? 1.3 : 0.01);
+      await this.dir.shot("deploy", prev ? 1.7 : 0.01);
       this.banner("Deploy");
       this.note(`<b>Hide your code:</b> four different digits. ${this.oppName} never sees it.`);
     } else if (phase === "battle" && this.drill) {
@@ -575,11 +575,13 @@ export class MatchView {
   }
 
   async playVolley(v) {
+    const run = this.run;
     this.animating++;
     this.volleyBy = v.by;
     this.refresh();
     this.note("");
     if (v.by === "me") {
+      this.dir.toGun();
       for (const [i, el] of this.slotEls.entries()) {
         play(el, [{ transform: "none", opacity: 1 }, { transform: "translateY(-160px) scale(0.6)", opacity: 0 }], { duration: 550, delay: i * 40, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
       }
@@ -591,6 +593,7 @@ export class MatchView {
     this.dir.on("result", (r) => this.stampVolley(r));
     this.dir.on("hurt", (k) => this.hurt(k));
     await this.dir.volley(v);
+    if (this.run !== run) return;
     this.dir.on("result", null);
     this.volleyBy = null;
     this.animating--;
@@ -617,6 +620,7 @@ export class MatchView {
   }
 
   async playPower(p) {
+    const run = this.run;
     // In the drill their smoke waits a moment, so the plane's report can be read first.
     if (p.by !== "me" && this.drill) await wait(2.4);
     this.animating++;
@@ -626,6 +630,7 @@ export class MatchView {
         this.cine(true);
         await this.dir.recon({ by: "me", found: p.result });
         this.cine(false);
+        if (this.run !== run) return;
         this.sfx.play(p.result ? "yes" : "no");
         this.stamp(`${p.args.digit} ${p.result ? "is in" : "is out"}`, "recon report", true);
         this.setMark(p.args.digit, p.result ? "in" : "out");
@@ -633,6 +638,7 @@ export class MatchView {
         this.cine(true);
         await this.dir.sniper({ by: "me", spot: p.args.pos, hit: p.result });
         this.cine(false);
+        if (this.run !== run) return;
         this.sfx.play(p.result ? "yes" : "no");
         this.stamp(p.result ? "Dead on" : "Clean miss", `${p.args.digit} ${p.result ? "is" : "is not"} in spot ${p.args.pos + 1}`, true);
         if (p.result) this.setMark(p.args.digit, "in");
@@ -652,6 +658,7 @@ export class MatchView {
       } else if (p.kind === "recon") await this.dir.recon({ by: "opp" });
       else await this.dir.sniper({ by: "opp" });
     }
+    if (this.run !== run) return;
     this.powerSent = false;
     this.animating--;
     this.refresh();

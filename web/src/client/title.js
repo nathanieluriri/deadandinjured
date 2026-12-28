@@ -10,30 +10,31 @@ import { LEVELS } from "./ai.js";
 const $ = (id) => document.getElementById(id);
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-// Waypoints between places, clear of the walls. A route also runs backwards.
+// Waypoints between places, clear of the walls and ducking through the doorways. A route also
+// runs backwards.
 const ROUTES = {
-  "corner>war": [[-13.6, 1.95, 12.2], [-13.6, 1.85, 15.4]],
-  "corner>signals": [[-13.6, 1.95, 12.2], [-13.7, 1.85, 13.9], [-15.6, 1.72, 14.1]],
-  "corner>radio": [[-12.6, 2.5, 13.2], [-10.2, 2.8, 16.4], [-9.7, 2.5, 20.2]],
-  "corner>board": [[-13.4, 2.25, 10.8], [-14.2, 1.9, 8.9]],
-  "corner>front": [[-13.3, 3.1, 5.6], [-7, 3.5, -3.5], [-1.8, 2.7, -8.2]],
-  "war>front": [[-13.6, 1.85, 15.4], [-13.6, 2.3, 11], [-13.4, 3.1, 5.6], [-7, 3.5, -3.5], [-1.8, 2.7, -8.2]],
-  "war>signals": [[-13.6, 1.85, 15.6], [-13.7, 1.85, 14.2], [-15.6, 1.72, 14.1]],
+  "corner>war": [[-12.7, 2.5, 13.8], [-13.6, 1.95, 14.9], [-13.42, 1.45, 16.95]],
+  "corner>signals": [[-12.7, 2.5, 14], [-14.2, 1.9, 14.1], [-15.4, 1.7, 14.1], [-16.7, 1.45, 14.3]],
+  "corner>radio": [[-12.6, 2.9, 15.4], [-10.4, 2.8, 17], [-9.7, 2.5, 20.2]],
+  "corner>board": [[-13.5, 2.2, 11]],
+  "corner>front": [[-12.1, 2.9, 7.4], [-7, 3.5, -3.5], [-1.8, 2.7, -8.2]],
+  "war>front": [[-13.42, 1.45, 16.95], [-13.5, 1.95, 13.6], [-12.2, 2.9, 7.6], [-7, 3.5, -3.5], [-1.8, 2.7, -8.2]],
+  "war>signals": [[-13.42, 1.45, 16.95], [-13.9, 1.8, 14.7], [-15.4, 1.7, 14.1], [-16.7, 1.45, 14.3]],
 };
 // Out of each place and over the top, into the battle.
 const EXIT = {
-  corner: [[-13.2, 3.2, 5.8]],
+  corner: [[-6, 3.8, 13]],
   front: [],
-  signals: [[-15.6, 1.72, 14.1], [-13.7, 1.95, 13.4], [-13.6, 2.4, 10.5], [-13.2, 3.3, 5.8]],
-  radio: [[-9.7, 2.5, 20.2], [-10.2, 2.9, 16.4], [-11.5, 3.2, 11.5], [-9, 3.6, 6.5]],
-  war: [[-13.6, 1.85, 15.4], [-13.6, 2.4, 11], [-13.2, 3.3, 5.8]],
-  board: [[-13.5, 1.9, 10.6], [-13.2, 3.2, 5.8]],
+  signals: [[-16.7, 1.45, 14.3], [-15.4, 1.7, 14.1], [-13.6, 2.2, 13.8], [-10, 3.3, 12.6], [-5, 3.9, 12.2]],
+  radio: [[-9.7, 2.4, 20.2], [-9.4, 3, 16.8], [-6, 3.8, 13]],
+  war: [[-13.42, 1.45, 16.95], [-13.4, 2.2, 14], [-10.6, 3.2, 12], [-5, 3.9, 12]],
+  board: [[-13.8, 2.2, 9.6], [-11, 3.1, 10.8], [-5, 3.9, 11.6]],
 };
 // From the battle views back to the trench corner.
-const RETURN = [[-4, 3.6, 12], [-10, 2.9, 12.8]];
+const RETURN = [[-5.5, 3.5, 15]];
 // The intro: high over no man's land, down through the smoke, over the enemy line, back across
-// the field and over our parapet into the corner.
-const INTRO = [[16, 16, -46], [9, 6, -30], [3, 2.6, -12], [-4, 2.4, -2], [-10, 3.2, 3], [-12.4, 3.1, 8.8]];
+// the field and over our parapet, turning round to face the banner from the corner.
+const INTRO = [[16, 16, -46], [9, 6, -30], [3, 2.6, -12], [-4, 2.4, -2], [-9.6, 3.1, 3], [-11.4, 3.2, 8.4]];
 
 const PLACES = {
   corner: {
@@ -157,17 +158,14 @@ export class Title {
     this.busy = false;
     this.place = null;
     this.introing = true;
-    this.dir.pos.set(22, 24, -60);
-    this.dir.look.set(0, 2, -18);
-    this.dir.fov = 46;
-    this.dir.name = "intro";
+    this.dir.cut(new THREE.Vector3(22, 24, -60), new THREE.Vector3(0, 2, -18), 46);
     this.net.furl();
     setTimeout(() => {
       if (!this.introing) return;
       this.net.unfurl();
       this.app.sfx.play("unfurl");
     }, 7400);
-    const flight = this.dir.travel("corner", INTRO, { dur: 9, ease: "power1.inOut" });
+    const flight = this.dir.travel("corner", INTRO, { dur: 9, cruise: 0.24, turn: [0.6, 1] });
     await flight;
     if (!this.introing) return;
     this.introing = false;
@@ -180,7 +178,7 @@ export class Title {
   skipIntro() {
     if (!this.introing) return;
     this.introing = false;
-    this.dir.journey?.progress(1);
+    this.dir.skip();
     if (this.net.bannerK < 1) {
       this.net.unfurl();
       this.app.sfx.play("unfurl");
@@ -215,19 +213,14 @@ export class Title {
     this.arrive(to);
   }
 
-  // Footsteps on the duckboards for as long as a journey lasts.
+  // Footsteps on the duckboards for as long as a journey lasts, in time with the camera's.
   async walk(journey) {
-    let on = !reduced();
-    const step = () => {
-      if (!on) return;
-      this.app.sfx.play("step");
-      setTimeout(step, 380 + Math.random() * 90);
-    };
-    step();
+    const step = () => this.app.sfx.play("step");
+    this.dir.on("step", step);
     try {
       return await journey;
     } finally {
-      on = false;
+      if (this.dir.hooks.step === step) this.dir.on("step", null);
     }
   }
 
@@ -236,7 +229,7 @@ export class Title {
     this.clear();
     let trip = ++this.trip;
     this.busy = true;
-    await this.dir.travel("manual", [], { dur: 1.3, ahead: false });
+    await this.dir.travel("manual", [], { dur: 1.7, ahead: false });
     if (trip !== this.trip) return;
     this.busy = false;
     if (this.app.screen !== "menu") return;
@@ -248,7 +241,7 @@ export class Title {
       if (this.app.screen !== "menu" || this.place !== "corner" || trip !== this.trip) return;
       trip = ++this.trip;
       this.busy = true;
-      await this.dir.travel("corner", [], { dur: 1.1, ahead: false });
+      await this.dir.travel("corner", [], { dur: 1.5, ahead: false });
       if (trip !== this.trip) return;
       this.busy = false;
       if (this.app.screen !== "menu" || this.place !== "corner") return;
@@ -321,10 +314,10 @@ export class Title {
   exitTo(shot) {
     if (!this.place && !this.busy) return null;
     // Caught mid-walk, the camera climbs out from where it is rather than from the place.
-    const p = this.dir.pos;
+    const p = this.dir.rig.pos;
     const via = this.busy ? [[p.x, p.y + 2.5, p.z]] : EXIT[this.place] || [];
     this.leave();
-    return this.walk(this.dir.travel(shot, via, { dur: 2.6, ahead: false }));
+    return this.walk(this.dir.travel(shot, via, { dur: 2.9 }));
   }
 
   // The title goes: nothing left laid out, no walk in progress. Joining a match already under
