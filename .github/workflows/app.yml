@@ -27,9 +27,6 @@ jobs:
         if: ${{ !cancelled() }}
       - run: flutter test
         if: ${{ !cancelled() }}
-      - name: Show frames
-        if: ${{ !cancelled() }}
-        run: tar cz build/frames pubspec.lock | base64 -w 4000
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with:
@@ -55,8 +52,6 @@ jobs:
             -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
             -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - run: flutter build apk --release --target-platform android-arm,android-arm64
-      - name: Show apk
-        run: ls -l build/app/outputs/flutter-apk && base64 -w 4000 build/app/outputs/flutter-apk/app-release.apk
       - uses: actions/upload-artifact@v7
         with: { name: apk, path: app/build/app/outputs/flutter-apk/app-release.apk }
 
@@ -84,13 +79,6 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           working-directory: app
           script: tools/emulator.sh build/app/outputs/flutter-apk/app-release.apk build/emulator
-      - name: Show emulator
-        if: ${{ !cancelled() }}
-        run: |
-          sudo apt-get install -y -qq imagemagick > /dev/null
-          cd build/emulator
-          mogrify -resize 40% -quality 80 -format jpg *.png
-          tar cz *.jpg *.txt | base64 -w 4000
       - uses: actions/upload-artifact@v7
         if: ${{ !cancelled() }}
         with: { name: emulator, path: app/build/emulator }
