@@ -5,6 +5,7 @@ import { glyph, word, clay, CodeBlocks } from "./type3d.js";
 import { buildRps } from "./rps.js";
 import { buildPlane } from "./plane.js";
 import { WhiteFlag } from "./whiteflag.js";
+import { Rig, aimAt, onward, ramp, turned, wrap } from "./rig.js";
 
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -18,14 +19,16 @@ const shuffle = (a) => {
   return a;
 };
 const other = (side) => (side === "me" ? "opp" : "me");
+const { clamp, lerp, smoothstep } = THREE.MathUtils;
+const SOFT = ramp(0.5);
 
 const SHOTS = {
   // The places of the trench network behind our left flank, framed where they are.
   corner: { pos: [-11.0, 2.4, 14.8], look: [-14.8, 1.6, 6.8], fov: 50, kp: 1, narrow: { pos: [-14.7, 2.4, 16.5], look: [-15.55, 1.75, 7.0], fov: 58 }, short: { pos: [-13.3, 2.2, 12.6], look: [-15.2, 1.75, 7.4], fov: 46 } },
   board: { pos: [-14.9, 1.62, 7.75], look: [-17.05, 1.3, 8.75], fov: 46, kp: 1, narrow: { pos: [-13.4, 1.75, 8.0], look: [-17.05, 1.28, 8.9] } },
   manual: { pos: [-15.6, 1.45, 11.3], look: [-16.5, 0.62, 10.3], fov: 46, kp: 1 },
-  war: { pos: [-13.6, 1.9, 17.2], look: [-13.2, 0.85, 20.3], fov: 58, kp: 1, narrow: { pos: [-13.5, 2.2, 17.25], look: [-13.25, 0.75, 20.0] } },
-  signals: { pos: [-17.35, 1.66, 14.35], look: [-18.75, 1.3, 17.4], fov: 58, kp: 1, narrow: { pos: [-17.6, 1.7, 14.1], look: [-18.6, 1.35, 17.4], fov: 60 } },
+  war: { pos: [-13.5, 1.68, 17.6], look: [-13.2, 0.82, 20.3], fov: 60, kp: 1, narrow: { pos: [-13.45, 1.72, 17.6], look: [-13.25, 0.72, 20.0], fov: 63 } },
+  signals: { pos: [-17.4, 1.62, 14.35], look: [-18.75, 1.3, 17.4], fov: 58, kp: 1, narrow: { pos: [-17.6, 1.66, 14.1], look: [-18.6, 1.35, 17.4], fov: 60 } },
   radio: { pos: [-9.6, 1.9, 22.4], look: [-9.6, 1.0, 26.6], fov: 52, kp: 1, narrow: { pos: [-9.6, 2.1, 21.9], look: [-9.6, 1.0, 26.4] } },
   front: { pos: [0, 2.0, -9.6], look: [0, 1.3, -16.8], fov: 42, kp: 1, narrow: { pos: [0, 2.6, 1.0], look: [0, 1.4, -16.8] } },
   home: { pos: [0, 4.4, 17.2], look: [0, 1.1, -5], fov: 40, kp: 1.45 },
@@ -33,8 +36,8 @@ const SHOTS = {
   supply: { pos: [0, 4.4, 2.6], look: [0, 4.4, -7], fov: 44, kp: 1.3 },
   launch: { pos: [8.8, 2.3, 11.2], look: [2.6, 3.2, -6], fov: 42 },
   enemyFront: { pos: [0.8, 3.1, -6.6], look: [0, 1.2, -18.5], fov: 40 },
-  sky: { pos: [0.4, 1.5, 12.5], look: [0, 7.2, -8], fov: 46 },
-  homeFront: { pos: [1.2, 2.8, -4.4], look: [0, 1.3, 6.3], fov: 40 },
+  incoming: { pos: [8.4, 1.9, 2.8], look: [-1, 7, -13], fov: 50, kp: 1 },
+  underFire: { pos: [7.6, 2.3, 1.4], look: [-0.8, 1.1, 6.2], fov: 46, kp: 1.25 },
   reveal: { pos: [0, 3.2, -9.5], look: [0, 2.2, -21.5], fov: 40 },
   mine: { pos: [0, 3.3, 16.2], look: [0, 1.5, 9], fov: 40 },
   far: { pos: [0, 6.5, 26], look: [0, 3.5, -12], fov: 42 },
@@ -50,14 +53,17 @@ export class Director {
   constructor({ stage, world, army, fx, sfx }) {
     Object.assign(this, { stage, world, army, fx, sfx });
     this.cam = stage.camera;
+    // Where the shot being played wants the camera; the rig carries the camera there.
     this.pos = V(0, 3, 22);
-    this.look = V(0, 5, -16);
+    this.yaw = 0;
+    this.pitch = 0;
+    this.reach = 20;
     this.fov = 44;
+    this.rig = new Rig();
     this.shakeAmt = 0;
     this.time = 0;
     this.name = "corner";
     this.handheld = 1;
-    this.orbit = 0;
     this.hooks = {};
 
     this.codes = { me: new CodeBlocks(stage.scene, "me"), opp: new CodeBlocks(stage.scene, "opp") };
@@ -97,8 +103,8 @@ export class Director {
       for (const f of Object.values(this.whiteFlags)) f.update(dt);
     });
 
-    stage.hooks.push((dt) => this.update(dt));
-    stage.onResize = () => this.applyShot(this.name, true);
+    stage.hooks.push((dt, time, real) => this.update(dt, real));
+    stage.onResize = () => this.applyShot(this.name, true, true);
     army.on("landed", (s) => {
       fx.dust(s.middle().setY(s.pos.y), 7, 1.1);
       sfx.play("thud", { pan: this.pan(s.pos), far: this.far(s.pos) });
@@ -138,77 +144,113 @@ export class Director {
     off.y *= 1 + (k - 1) * 0.35;
     const pos = look.clone().add(off);
     pos.y = Math.max(pos.y, groundHeight(pos.x, pos.z) + 1.3);
-    return { pos, look, fov: s.fov + (a < 0.9 ? 8 : 0) };
+    return { pos, ...aimAt(pos, look), fov: s.fov + (a < 0.9 ? 8 : 0) };
   }
 
-  applyShot(name, instant = false) {
+  // `soft` leaves the rig to carry the camera there instead of cutting.
+  applyShot(name, instant = false, soft = false) {
     this.name = name;
     if (!instant) return;
     const s = this.shotFor(name);
-    // A resize during a journey moves where it ends instead of cutting it.
+    // A resize during a move changes where it ends instead of cutting it.
     const trip = this.trip;
-    if (trip?.name === name) {
-      trip.to = s;
-      trip.curve.points[trip.curve.points.length - 1].copy(s.pos);
-      trip.curve.updateArcLengths();
+    if (trip && (trip.name === name || !trip.name)) {
+      if (trip.name) trip.aim(s);
       return;
     }
     this.endJourney();
     this.pos.copy(s.pos);
-    this.look.copy(s.look);
+    this.yaw += wrap(s.yaw - this.yaw);
+    this.pitch = s.pitch;
+    this.reach = s.reach;
     this.fov = s.fov;
+    if (!soft) this.rig.cut(this);
   }
 
-  shot(name, dur = 1.2, ease = "power3.inOut") {
+  cut(pos, look, fov) {
     this.endJourney();
-    this.name = name;
-    const s = this.shotFor(name);
-    gsap.killTweensOf([this.pos, this.look, this]);
-    if (dur <= 0) {
+    this.pos.copy(pos);
+    Object.assign(this, aimAt(pos, look), { fov });
+    this.rig.cut(this);
+  }
+
+  shot(name, dur = 1.2, via = []) {
+    if (dur < 0.05) {
       this.applyShot(name, true);
       return Promise.resolve();
     }
-    return new Promise((done) => {
-      gsap.to(this.pos, { x: s.pos.x, y: s.pos.y, z: s.pos.z, duration: dur, ease });
-      gsap.to(this.look, { x: s.look.x, y: s.look.y, z: s.look.z, duration: dur, ease });
-      gsap.to(this, { fov: s.fov, duration: dur, ease, onComplete: done });
-    });
+    return this.play({ name, to: this.shotFor(name), via, dur });
+  }
+
+  // A camera move to any framing, for the moments that follow one soldier or one plane.
+  move(pos, look, fov, dur = 1) {
+    return this.play({ to: { pos, ...aimAt(pos, look), fov }, dur });
   }
 
   // A journey through the world in one take: the camera rides a smooth curve through the
-  // waypoints, looking a little ahead of itself as a walking operator would, and settles on the
-  // framing of the shot it is going to. Under reduced motion it cross-fades instead.
-  travel(name, via = [], { dur = null, ease = "sine.inOut", ahead: lead = true } = {}) {
+  // waypoints, looking where it is going as a walking operator would, and settles on the framing
+  // of the shot it is going to. Under reduced motion it cross-fades instead. Unlike a shot, a
+  // journey cut short still resolves, so whatever waits on it carries on.
+  travel(name, via = [], { dur = null, cruise = 0.42, turn = [0, 0.9], ahead = true } = {}) {
+    if (calm.matches) {
+      this.endJourney();
+      return this.fade(() => this.applyShot(name, true));
+    }
+    return this.play({ name, to: this.shotFor(name), via, dur, ease: ramp(cruise), turn, ahead, resolves: true });
+  }
+
+  play({ name = null, to, via = [], dur = null, ease = SOFT, turn = [0, 1], ahead = false, resolves = false }) {
     this.endJourney();
-    gsap.killTweensOf([this.pos, this.look, this]);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return this.fade(() => this.applyShot(name, true));
-    this.name = name;
-    const curve = new THREE.CatmullRomCurve3([this.pos.clone(), ...via.map((p) => V(...p)), this.shotFor(name).pos], false, "centripetal");
-    const trip = (this.trip = { name, curve, to: this.shotFor(name) });
-    const time = dur ?? Math.min(3, Math.max(1.6, 1.1 + curve.getLength() * 0.08));
-    const look0 = this.look.clone();
-    const fov0 = this.fov;
-    const s = { u: 0 };
-    const ahead = V();
-    const aim = V();
-    const smooth = (a, b, x) => {
-      const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-      return t * t * (3 - 2 * t);
-    };
+    const { rig } = this;
+    const from = { pos: rig.pos.clone(), yaw: rig.yaw, pitch: rig.pitch, reach: this.reach, fov: rig.fov };
+    if (name) this.name = name;
+    const curve = new THREE.CatmullRomCurve3(onward([from.pos, ...via.map((p) => V(...p)), to.pos.clone()]), false, "centripetal");
+    curve.arcLengthDivisions = 60 * curve.points.length;
+    const trip = (this.trip = {
+      name, to,
+      aim: (s) => {
+        trip.turn += wrap(s.yaw - trip.to.yaw);
+        trip.to = s;
+        curve.points[curve.points.length - 1].copy(s.pos);
+        curve.updateArcLengths();
+      },
+    });
+    trip.turn = turned(from, to);
+    const length = curve.getLength();
+    const time = dur ?? clamp(0.9 + 0.42 * Math.sqrt(length) + (0.7 * Math.abs(trip.turn)) / Math.PI, 1.7, 3.8);
+    const s = { t: 0 };
+    const way = V();
+    // The last move's momentum, which runs out over the first moments of this one.
+    const pace = { pos: rig.vel.clone(), yaw: rig.rate.yaw, pitch: rig.rate.pitch };
+    const fade = Math.min(0.9, time * 0.6);
+    const sight = Math.min(0.3, 3 / length);
     return new Promise((done) => {
-      trip.done = done;
+      if (resolves) trip.done = done;
       this.journey = gsap.to(s, {
-        u: 1, duration: time, ease,
+        t: 1, duration: time, ease: "none",
         onUpdate: () => {
-          const to = trip.to;
-          curve.getPointAt(s.u, this.pos);
-          curve.getPointAt(Math.min(1, s.u + 0.08), ahead);
-          aim.subVectors(ahead, this.pos);
-          if (aim.lengthSq() > 1e-6) aim.setLength(6).add(this.pos);
-          else aim.copy(to.look);
-          if (lead) this.look.copy(look0).lerp(aim, smooth(0, 0.3, s.u)).lerp(to.look, smooth(0.55, 1, s.u));
-          else this.look.copy(look0).lerp(to.look, smooth(0, 1, s.u));
-          this.fov = fov0 + (to.fov - fov0) * smooth(0.4, 1, s.u);
+          const { to } = trip;
+          const u = ease(s.t);
+          const k = ease(clamp((s.t - turn[0]) / (turn[1] - turn[0]), 0, 1));
+          curve.getPointAt(u, this.pos);
+          this.yaw = from.yaw + trip.turn * k;
+          this.pitch = lerp(from.pitch, to.pitch, k);
+          this.reach = lerp(from.reach, to.reach, u);
+          this.fov = from.fov * (to.fov / from.fov) ** u;
+          const c = (s.t * time) / fade;
+          if (c < 1) {
+            const left = fade * c * (1 - c) ** 3;
+            this.pos.addScaledVector(pace.pos, left);
+            this.yaw += pace.yaw * left;
+            this.pitch += pace.pitch * left;
+          }
+          if (!ahead) return;
+          // The eyes go where the feet do, except out of a door the camera backs away from.
+          curve.getPointAt(Math.min(1, u + sight), way).sub(this.pos).normalize();
+          const off = wrap(Math.atan2(-way.x, -way.z) - this.yaw);
+          const pull = smoothstep(s.t, 0, 0.3) * (1 - smoothstep(s.t, 0.5, 0.95)) * 0.5 * (1 + Math.cos(off)) * Math.min(1, length / 8);
+          this.yaw += Math.sin(off) * pull;
+          this.pitch += (Math.asin(clamp(way.y, -1, 1)) * 0.7 - this.pitch) * pull;
         },
         onComplete: () => {
           this.journey = null;
@@ -219,18 +261,25 @@ export class Director {
     });
   }
 
-  // Stops a journey where it is; whatever waits on it carries on.
+  // Stops a move where it is.
   endJourney() {
     const trip = this.trip;
     this.journey?.kill();
     this.journey = null;
     this.trip = null;
+    this.follow = null;
+    gsap.killTweensOf(this);
     trip?.done?.();
   }
 
   // A second click during a journey speeds it up; the take never cuts.
   hurry() {
-    this.journey?.timeScale(3);
+    if (this.journey) gsap.to(this.journey, { timeScale: 2.2, duration: 0.3, overwrite: true });
+  }
+
+  skip() {
+    this.journey?.progress(1);
+    this.rig.cut(this);
   }
 
   fade(swap) {
@@ -239,17 +288,6 @@ export class Director {
     return veil.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: "forwards" }).finished.then(() => {
       swap();
       return veil.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" }).finished;
-    });
-  }
-
-  // A camera move to any framing, for the moments that follow one soldier or one plane.
-  move(pos, look, fov, dur = 1, ease = "power3.inOut") {
-    this.endJourney();
-    gsap.killTweensOf([this.pos, this.look, this]);
-    return new Promise((done) => {
-      gsap.to(this.pos, { x: pos.x, y: pos.y, z: pos.z, duration: dur, ease });
-      gsap.to(this.look, { x: look.x, y: look.y, z: look.z, duration: dur, ease });
-      gsap.to(this, { fov, duration: dur, ease, onComplete: done });
     });
   }
 
@@ -270,24 +308,45 @@ export class Director {
     }, hold * 1000));
   }
 
-  update(dt) {
+  update(dt, real = dt) {
     this.time += dt;
     this.shakeAmt *= Math.exp(-dt * 5);
     const t = this.time;
-    if (this.follow) this.look.lerp(this.follow.position, 1 - Math.exp(-dt * 10));
-    const h = calm.matches ? 0 : this.handheld;
+    const { cam, rig } = this;
+    if (this.follow) {
+      const a = aimAt(rig.pos, this.follow.position);
+      this.yaw += wrap(a.yaw - this.yaw);
+      this.pitch = a.pitch;
+      this.reach = a.reach;
+    }
+    const still = calm.matches;
+    if (still) rig.cut(this);
+    else if (rig.follow(this, real * this.stage.timeScale, this.follow ? 20 : 12)) this.emit("step");
+
+    const h = still ? 0 : this.handheld;
+    const x = Math.sin(t * 0.37) * 0.09 * h;
+    const y = Math.sin(t * 0.51) * 0.06 * h;
+    const z = Math.cos(t * 0.29) * 0.08 * h;
+    const walk = h * rig.gait * (1 - smoothstep(rig.pos.y - groundHeight(rig.pos.x, rig.pos.z), 2.3, 3.4));
+    const foot = Math.cos(rig.steps * Math.PI * 2) * walk;
+    const side = Math.sin(rig.steps * Math.PI) * walk;
     const sx = (Math.sin(t * 31.1) + Math.sin(t * 17.3)) * 0.5 * this.shakeAmt * 0.35;
     const sy = (Math.sin(t * 27.7) + Math.sin(t * 13.9)) * 0.5 * this.shakeAmt * 0.35;
-    this.cam.position.set(
-      this.pos.x + Math.sin(t * 0.37) * 0.09 * h + sx,
-      this.pos.y + Math.sin(t * 0.51) * 0.06 * h + sy,
-      this.pos.z + Math.cos(t * 0.29) * 0.08 * h,
+    const sw = still ? 0 : this.sway / this.reach;
+    const cos = Math.cos(rig.yaw);
+    const sin = Math.sin(rig.yaw);
+    cam.position.set(rig.pos.x + x + sx + side * 0.02 * cos, rig.pos.y + y + sy - foot * 0.028, rig.pos.z + z - side * 0.02 * sin);
+    // The angles undo the drift, so what the shot looks at keeps its place.
+    const across = x * cos - z * sin;
+    cam.rotation.set(
+      rig.pitch - (y + sy * 0.6) / this.reach + Math.sin(t * 2.3 + 1) * sw * 0.6 + (Math.sin(t * 0.83) + Math.sin(t * 1.91 + 2)) * 0.0011 * h - foot * 0.0022,
+      rig.yaw + (across + sx * 0.6) / this.reach - Math.sin(t * 1.7) * sw + (Math.sin(t * 0.67 + 1) + Math.sin(t * 1.57)) * 0.0013 * h,
+      rig.roll + Math.sin(t * 0.59 + 4) * 0.002 * h - side * 0.0035,
+      "YXZ",
     );
-    const sw = calm.matches ? 0 : this.sway;
-    this.cam.lookAt(this.look.x + sx * 0.4 + Math.sin(t * 1.7) * sw, this.look.y + sy * 0.4 + Math.sin(t * 2.3 + 1) * sw * 0.6, this.look.z);
-    if (Math.abs(this.cam.fov - this.fov) > 0.01) {
-      this.cam.fov = this.fov;
-      this.cam.updateProjectionMatrix();
+    if (Math.abs(cam.fov - rig.fov) > 0.01) {
+      cam.fov = rig.fov;
+      cam.updateProjectionMatrix();
     }
   }
 
@@ -317,10 +376,6 @@ export class Director {
       r.group.rotation.set(0, 0, 0);
       r.group.scale.setScalar(1);
     }
-  }
-
-  async rpsIdle() {
-    await this.shot("supply", 1.1);
   }
 
   // Three beats of the fists, the reveal, then the winning hand takes the loser.
@@ -437,11 +492,13 @@ export class Director {
     const sd = SIDES[to];
     const cannon = this.world.cannons[from];
     const mine = from === "me";
+    const { epoch } = this;
     this.army.aim(from, true);
     cannon.target = 0.62;
 
-    if (mine) this.shot("launch", 0.75);
-    else if (this.name !== "home") this.shot("home", 0.6);
+    if (mine) this.toGun();
+    else if (!v.miss) this.shot("incoming", 1.7);
+    else if (this.name !== "home") this.shot("home", 1);
     await wait(mine ? 0.65 : 0.45);
     if (!mine) this.sfx.play("siren");
 
@@ -454,7 +511,7 @@ export class Director {
       await wait(1.3);
       this.army.aim(from, false);
       cannon.target = 0.35;
-      await this.shot("home", 0.8);
+      if (this.name !== "home") await this.regroup(epoch);
       return;
     }
 
@@ -465,11 +522,9 @@ export class Director {
       flights.push(wait(i * 0.19).then(() => this.launch(from, digits[i], bursts[i], i)));
     }
     await wait(0.4);
-    if (mine) this.shot("enemyFront", 1.55, "power2.inOut");
-    else {
-      this.shot("sky", 1.0, "power2.inOut");
-      wait(1.15).then(() => this.shot("homeFront", 0.4, "power2.out"));
-    }
+    if (epoch !== this.epoch) return;
+    if (mine) this.shot("enemyFront", 1.8, [[8, 3.6, 2]]);
+    else wait(0.5).then(() => epoch === this.epoch && this.shot("underFire", 1.2));
     await Promise.all(flights);
 
     const squad = this.army.squad(to);
@@ -521,10 +576,23 @@ export class Director {
     await wait(1.4);
     this.army.aim(from, false);
     cannon.target = 0.35;
-    if (v.dead === 4) return;
-    await this.shot("home", 0.9);
+    if (v.dead === 4 || !(await this.regroup(epoch))) return;
     this.reinforce(to);
     await wait(0.4);
+  }
+
+  // The page calls this while the digits still fly off the keypad, so the camera is behind the gun
+  // by the time it fires.
+  toGun() {
+    if (this.name !== "launch") this.shot("launch", 1.5);
+  }
+
+  // False if the match was left meanwhile: the camera is then the title's.
+  async regroup(epoch) {
+    if (epoch !== this.epoch) return false;
+    this.shot("home", 1.8, this.name === "underFire" ? [[7.4, 3.7, 9.5]] : []);
+    await wait(1);
+    return epoch === this.epoch;
   }
 
   reinforce(side) {
@@ -627,7 +695,7 @@ export class Director {
       cb.group.visible = true;
       cb.group.position.y = -2.4;
       this.setCode(codes.opp, { side: "opp", sound: false });
-      await this.shot("reveal", 1.4 * k);
+      await this.shot("reveal", 2 * k);
       if (gone()) return;
       gsap.to(cb.group.position, { y: 0, duration: 1.2, ease: "power3.out" });
       this.sfx.play("rumble");
@@ -639,7 +707,7 @@ export class Director {
     if (loser) {
       const victor = other(loser);
       const home = loser === "me" ? "surrender" : "victory";
-      this.shot(home, 1.9 * k, "power2.inOut");
+      this.shot(home, 2.4 * k);
       // A code is cracked by four dead: the rest of the company climbs up out of the trench to
       // give in, and the winners come back to full strength to see it.
       const fallen = ["me", "opp"].map((side) => this.army.squad(side).some((x) => !x.alive));
@@ -656,7 +724,7 @@ export class Director {
       await wait(1.1);
       if (gone()) return;
       // A slow crane as the flag goes up, so the last frame holds the whole scene.
-      this.shot(`${home}High`, 4.5 * k, "sine.inOut");
+      this.shot(`${home}High`, 4.8 * k);
       await wait(1.4);
     } else if (winner === "draw") {
       this.shot("stalemate", 2.2 * k);
@@ -716,6 +784,7 @@ export class Director {
   // takes his helmet; a miss chews the sandbags and he lets you know about it.
   async sniper({ by, spot, hit }) {
     if (by !== "me") return this.sniped();
+    const { epoch } = this;
     const target = this.army.squad("opp")[spot];
     const shooter = this.army.squad("me").filter((s) => s.alive).sort((a, b) => Math.abs(a.home.x - target.home.x) - Math.abs(b.home.x - target.home.x))[0];
     shooter?.aim(true);
@@ -727,7 +796,7 @@ export class Director {
     this.stage.setInset(0, 0);
     this.emit("scope", { on: true, spot });
     this.sfx.play("aim");
-    await this.move(eye, aimAt, fov, 1.1, "power3.inOut");
+    await this.move(eye, aimAt, fov, 1.4);
     gsap.fromTo(this, { sway: 0.1 }, { sway: 0.008, duration: 1.3, ease: "power2.out" });
     await wait(1.2);
     this.sfx.play("sniper");
@@ -755,7 +824,7 @@ export class Director {
     this.emit("scope", { on: false });
     this.sway = 0;
     shooter?.aim(false);
-    await this.shot("home", 1.0);
+    await this.regroup(epoch);
   }
 
   // Their sniper: a glint on their line, a crack, dirt kicked up beside one of yours.
@@ -783,6 +852,7 @@ export class Director {
   async recon({ by, found }) {
     const mine = by === "me";
     const plane = this.planes[mine ? "me" : "opp"];
+    const { epoch } = this;
     // Theirs flies low enough to cross the top of the home shot as it buzzes your line.
     const a = mine ? V(-52, 11.5, -13) : V(46, 7.4, 15);
     const b = mine ? V(52, 10.5, -29) : V(-46, 6.8, -1);
@@ -791,7 +861,7 @@ export class Director {
     const dirV = b.clone().sub(a).normalize();
     if (mine) {
       this.stage.setInset(0, 0);
-      await this.move(V(-4, 2.4, -7), V(-30, 10.5, -16), 56, 0.8);
+      await this.move(V(-4, 2.4, -7), V(-30, 10.5, -16), 56, 1.5);
       this.follow = plane;
     } else wait(dur * 0.36).then(() => { for (const s of this.army.squad("me")) wait(rnd(0, 0.2)).then(() => s.duck()); });
     plane.visible = true;
@@ -836,7 +906,7 @@ export class Director {
     plane.visible = false;
     await burning;
     this.follow = null;
-    if (mine) await this.shot("home", 1.0);
+    if (mine) await this.regroup(epoch);
     else await wait(0.4);
   }
 
