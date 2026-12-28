@@ -147,7 +147,11 @@ class _SpeedTestState extends State<SpeedTest> with SingleTickerProviderStateMix
       if (_stopped || !mounted) return;
       _partOver = null;
       final last = _frame;
-      if (i == 1) (_memory, _graphics) = await Phone.memory();
+      if (i == 1) {
+        final (total, graphics) = await Phone.memory();
+        _memory = total;
+        _graphics = graphics;
+      }
       if (!mounted) return;
       setState(() => _stage = _Stage.resting);
       // Flutter hands the times over about once a second.

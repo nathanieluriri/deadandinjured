@@ -329,7 +329,7 @@ class Fx {
     }
   }
 
-  void drawGround(Shot shot, Batch into) {
+  void drawCraters(Shot shot, Batch into) {
     final sprite = shot.crater;
     if (sprite == null) return;
     for (final c in craters) {
