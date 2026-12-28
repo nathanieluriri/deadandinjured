@@ -21,7 +21,10 @@ Future<void> _save(Battle battle, String name) async {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Book book;
-  setUpAll(() async => book = await Book.load(rootBundle));
+  setUpAll(() async {
+    book = await Book.load(rootBundle);
+    await (FontLoader('Stencil')..addFont(rootBundle.load('assets/fonts/stardos-stencil-700.ttf'))).load();
+  });
 
   test('a point of the world lands where the web game puts it', () {
     for (final shot in book.shots.values) {

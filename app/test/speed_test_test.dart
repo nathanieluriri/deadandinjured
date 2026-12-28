@@ -58,7 +58,8 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
     }
     expect(find.text('Copy results'), findsOneWidget);
-    expect(find.text('212 MB'), findsOneWidget);
+    expect(find.textContaining('battery saver on'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('212 MB'), 100);
     expect(tester.takeException(), isNull);
   });
 }

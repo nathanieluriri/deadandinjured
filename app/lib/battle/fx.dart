@@ -361,8 +361,9 @@ class Fx {
   void drawFire(Shot shot, Batch into) {
     _draw(shot, into, fire, shot.glow, adds: true);
     if (_flash > 0 && shot.lens.aim(_fx, _fy, _fz)) {
-      final alpha = math.min(0.5, 0.45 * math.sqrt(_flash));
-      into.put(shot, shot.glow, shot.lens.x, shot.lens.y, 11 * shot.lens.per / shot.boxes[shot.glow * 6 + 2], 0, _mix(0xff9a50, 0xff9a50, 0, alpha));
+      final size = 14 * shot.lens.per / shot.boxes[shot.light * 6 + 2];
+      final alpha = math.min(0.6, 0.55 * math.sqrt(_flash));
+      into.put(shot, shot.light, shot.lens.x, shot.lens.y, size, 0, _mix(0xff9a50, 0xff9a50, 0, alpha));
     }
   }
 }

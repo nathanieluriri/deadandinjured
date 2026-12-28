@@ -101,6 +101,7 @@ class Shot {
         crater = j['crater'] == null ? null : j['crater']['sprite'] as int,
         craterPer = j['crater'] == null ? 1 : (j['crater']['per'] as num).toDouble(),
         glow = j['dots']['glow'] as int,
+        light = j['dots']['light'] as int,
         puff = j['dots']['puff'] as int,
         bank = _ints(j['dots']['bank']),
         chip = j['dots']['chip'] as int,
@@ -123,7 +124,7 @@ class Shot {
   final Gun? gun;
   final int? crater;
   final double craterPer;
-  final int glow, puff, chip;
+  final int glow, light, puff, chip;
   final Int32List bank, digits;
   final double digitPer;
 

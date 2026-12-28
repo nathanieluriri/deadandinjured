@@ -400,7 +400,7 @@ class BattlePainter extends CustomPainter {
     _bright.draw(canvas, shot.sheet, _light);
     canvas.restore();
     if (b.cutFlash > 0) {
-      canvas.drawRect(Offset.zero & size, _wash..color = Color.fromRGBO(255, 226, 180, 0.55 * b.cutFlash));
+      canvas.drawRect(Offset.zero & size, _wash..color = Color.fromRGBO(255, 226, 180, 0.4 * b.cutFlash));
     }
     final stamp = b.stamp;
     if (stamp != null) _stamp(canvas, size, stamp, b.stampT);

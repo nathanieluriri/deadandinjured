@@ -371,6 +371,15 @@ function dots(sheet) {
     return { w, h, px: out };
   };
   const glow = px(fx.fire.mat.uniforms.map.value.image, (r, g, b, a) => [r, g, b, Math.pow(a, 1 / 2.2)]);
+  // The light an explosion throws around it: soft to its very edge, since it is drawn large.
+  const soft = createCanvas(64, 64);
+  soft.getContext("2d").fillRect(0, 0, 64, 64);
+  let at = 0;
+  const light = px(soft, () => {
+    const x = ((at % 64) - 31.5) / 32;
+    const y = (Math.floor(at++ / 64) - 31.5) / 32;
+    return [255, 255, 255, Math.max(0, 1 - x * x - y * y) ** 3];
+  });
   const puff = px(fx.smoke.mat.uniforms.map.value.image, (r, g, b, a) => [r, g, b, a]);
   // A bank of smoke is several puffs in one picture, so a smoke screen takes few layers.
   const bank = [0, 1].map(() => {
@@ -399,7 +408,7 @@ function dots(sheet) {
   g.beginPath();
   for (const [i, [x, y]] of [[8, 8], [14, 5], [13, 12], [7, 15]].entries()) (i ? g.lineTo(x, y) : g.moveTo(x, y));
   g.fill();
-  return { glow: mid(glow), puff: mid(puff), bank: bank.map(mid), chip: mid(px(chip, (r, g2, b, a) => [r, g2, b, a])) };
+  return { glow: mid(glow), light: mid(light), puff: mid(puff), bank: bank.map(mid), chip: mid(px(chip, (r, g2, b, a) => [r, g2, b, a])) };
 }
 
 // A crater lies on the ground, so it is pictured from the shot that shows it.
