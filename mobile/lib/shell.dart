@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:app_links/app_links.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_scene/scene.dart' show SceneView;
@@ -35,7 +36,8 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   String? _failed;
   StreamSubscription<Uri>? _links;
   final _pace = _Pace();
-  bool _shown = false;
+  bool _shown = false, _stuck = false;
+  Timer? _patience;
 
   @override
   void initState() {
@@ -46,6 +48,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
     unawaited(hq.updater.check());
     if (!widget.three) return;
     _load();
+    _patience = Timer(const Duration(seconds: 25), () => setState(() => _stuck = true));
     _links = AppLinks().uriLinkStream.listen(hq.open, onError: (_) {});
   }
 
@@ -57,7 +60,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
           if (mounted) setState(() => _progress = p);
         },
       );
-      if (!mounted) return;
+      if (!mounted || _failed != null) return;
       hq.ready(w);
       _pace.world = w;
     } catch (e, s) {
@@ -91,6 +94,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _links?.cancel();
+    _patience?.cancel();
     super.dispose();
   }
 
@@ -146,7 +150,7 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
             )
           else if (hq.world != null || !widget.three || _failed != null)
             Places(hq),
-          if (widget.three && !_shown && _failed == null) _Curtain(_progress),
+          if (widget.three && !_shown && _failed == null) _Curtain(_progress, onSkip: _stuck ? _skip : null),
           if (_failed != null)
             Positioned(
               left: 12,
@@ -164,6 +168,12 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
       ),
     ),
   );
+
+  void _skip() => setState(() {
+    _failed = 'skipped';
+    _pace.world = null;
+    hq.world = null;
+  });
 
   void _cover(double bottom, double right) {
     final size = MediaQuery.sizeOf(context);
@@ -262,8 +272,9 @@ class _Lobby extends StatelessWidget {
 }
 
 class _Curtain extends StatelessWidget {
-  const _Curtain(this.progress);
+  const _Curtain(this.progress, {this.onSkip});
   final double progress;
+  final VoidCallback? onSkip;
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
@@ -294,6 +305,12 @@ class _Curtain extends StatelessWidget {
                 ],
               ),
             ),
+            if (onSkip != null) ...[
+              const SizedBox(height: 14),
+              Text('This is taking a while.', style: Type.small),
+              const SizedBox(height: 8),
+              Plank(text: 'Play without the battlefield', onTap: onSkip),
+            ],
           ],
         ),
       ),
@@ -314,21 +331,29 @@ class _Pace {
     if (w == null) return;
     if (_set != wanted) {
       _set = wanted;
-      _scale = wanted == Quality.low ? 0.6 : 1;
+      final phone =
+          defaultTargetPlatform == TargetPlatform.android || defaultTargetPlatform == TargetPlatform.iOS;
+      _scale = switch (wanted) {
+        Quality.low => 0.6,
+        Quality.auto when phone => 0.8,
+        _ => 1,
+      };
       w
         ..renderScale = _scale
         ..shadows = wanted != Quality.low;
     }
-    if (wanted != Quality.auto || dt > 0.25) return;
+    // A single long gap is the app coming back from the background, not a slow device.
+    if (wanted != Quality.auto || dt > 2) return;
     _sum += dt;
-    if (++_n < 90) return;
+    _n++;
+    if (_sum < 1.5 || _n < 3) return;
     final mean = _sum / _n;
     _sum = 0;
     _n = 0;
     final was = _scale;
     if (mean > 1 / 48) {
       _good = 0;
-      _scale = math.max(0.5, _scale - 0.12);
+      _scale = math.max(mean > 1 / 20 ? 0.35 : 0.5, _scale - (mean > 1 / 20 ? 0.3 : 0.12));
       if (_scale <= 0.52) w.shadows = false;
     } else if (mean < 1 / 57 && ++_good >= 6) {
       _good = 0;
