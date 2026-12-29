@@ -28,7 +28,7 @@ logger=$!
 adb shell am start -n "$app/.MainActivity"
 for i in 1 2 3 4 5 6 7 8; do sleep 8; shot "0-start-$i"; done
 shot 1-home
-adb shell input tap 360 995
+adb shell input tap 360 916
 sleep 8; shot 2-lesson-a; sleep 12; shot 2-lesson-b
 for code in 1234 5678 6782; do
   adb shell input text "$code"
@@ -37,4 +37,6 @@ for code in 1234 5678 6782; do
   sleep 30; shot "4-after-$code"
 done
 adb shell pidof "$app"
+# The fourth lesson only starts once the first three codes have been fired.
+grep -q "lesson 4" "$out/log.txt" || { echo "The lessons were not played."; exit 1; }
 if grep -q "FATAL EXCEPTION\|Fatal signal" "$out/log.txt"; then exit 1; fi

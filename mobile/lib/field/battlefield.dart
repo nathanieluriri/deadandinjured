@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:engine/engine.dart' show Json;
 import 'package:flutter/foundation.dart';
+import 'package:flutter_scene/gpu.dart' show gpuContext;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 
@@ -272,7 +273,10 @@ class Battlefield implements Field {
     }
   }
 
-  static const _try = String.fromEnvironment('FIELD_TRY');
+  /// On Android's OpenGL path, anything lit under a shadow-casting sun comes out blank. Only Vulkan can draw
+  /// into smaller mip levels, which tells the two apart.
+  static final bool _canShadow =
+      defaultTargetPlatform != TargetPlatform.android || gpuContext.doesSupportFramebufferRenderMipmap;
 
   void _light() {
     final toSun = Vector3(-45.9, 26, -88.3)..normalize();
@@ -286,7 +290,7 @@ class Battlefield implements Field {
     );
     scene
       ..skybox = Skybox(sky)
-      ..environment = _try == 'noenv' ? EnvironmentMap.empty() : EnvironmentMap.fromSky(sky)
+      ..environment = EnvironmentMap.fromSky(sky)
       ..environmentIntensity = 1.3
       ..toneMapping = ToneMappingMode.aces
       ..exposure = 1.2
@@ -294,7 +298,7 @@ class Battlefield implements Field {
         direction: -toSun,
         color: linear(0xffa35f),
         intensity: 3.4,
-        castsShadow: _try != 'noshadow',
+        castsShadow: _canShadow,
         shadowCascadeCount: 2,
         shadowMaxDistance: 48,
       );
@@ -307,7 +311,7 @@ class Battlefield implements Field {
       ),
     );
     scene.fog
-      ..enabled = _try != 'nofog'
+      ..enabled = true
       ..mode = FogMode.linear
       ..color = Sky.fog
       ..start = 34
@@ -335,7 +339,7 @@ class Battlefield implements Field {
   set renderScale(double v) => scene.renderScale = v;
   int get draws => scene.renderStats.latest?.counters.draws ?? 0;
 
-  set shadows(bool on) => scene.directionalLight?.castsShadow = on;
+  set shadows(bool on) => scene.directionalLight?.castsShadow = on && _canShadow;
   set uniform(int hex) {
     for (final s in _squads[Side.me]!) {
       s.tint(linear4(hex));

@@ -340,7 +340,7 @@ class _Pace {
       };
       w
         ..renderScale = _scale
-        ..shadows = wanted != Quality.low && const String.fromEnvironment('FIELD_TRY') != 'noshadow';
+        ..shadows = wanted != Quality.low;
     }
     // A single long gap is the app coming back from the background, not a slow device.
     if (wanted != Quality.auto || dt > 2) return;
@@ -357,9 +357,6 @@ class _Pace {
     } else if (mean < 1 / 57 && ++_good >= 6) {
       _good = 0;
       _scale = math.min(1, _scale + 0.06);
-    }
-    if (const bool.fromEnvironment('FIELD_LOG')) {
-      debugPrint('pace ${(mean * 1000).round()} ms, scale $_scale');
     }
     if (_scale != was) w.renderScale = _scale;
   }

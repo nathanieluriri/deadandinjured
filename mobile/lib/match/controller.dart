@@ -584,6 +584,7 @@ class MatchController extends ChangeNotifier {
       for (final d in next.ruleOut) {
         marks[d] = 'out';
       }
+      if (const bool.fromEnvironment('LOG_LESSONS')) debugPrint('lesson ${next.number}');
     }
     lesson = next;
   }

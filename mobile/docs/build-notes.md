@@ -18,6 +18,12 @@
 
 Pictures come from a machine without a graphics chip, where the app drops its own resolution. Real hardware is sharper.
 
+### Found on the Android emulator
+
+- **No shadows on Android's OpenGL path.** With them on, everything lit came out blank; with them off, it drew at once. Phones with Vulkan keep them. The cause inside `flutter_scene` 0.25.1 is not known, so try again after an upgrade.
+- The emulator for Android 14 (API 34) quits by itself after a minute or two of steady drawing, even with the 3D off. The check uses Android 15.
+- `package_info_plus` failed in the release build, so the version is a constant in `lib/platform/updater.dart`, kept equal to `pubspec.yaml` by a test. Change both together.
+
 ### Not done
 
 - **Speed on a real phone.** Nothing here has run on one. The app lowers its own resolution when frames run late, but only a phone can prove 60 fps. Steps are under Phase 0.
