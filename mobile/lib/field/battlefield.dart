@@ -3,12 +3,12 @@ import 'dart:math' as math;
 
 import 'package:engine/engine.dart' show Json;
 import 'package:flutter/foundation.dart';
-import 'package:flutter_scene/gpu.dart' show gpuContext;
 import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart';
 
 import '../audio/sound.dart';
 import '../match/field.dart';
+import '../platform/graphics.dart';
 import 'fx.dart';
 import 'palette.dart';
 import 'shots.dart';
@@ -273,10 +273,8 @@ class Battlefield implements Field {
     }
   }
 
-  /// On Android's OpenGL path, anything lit under a shadow-casting sun comes out blank. Only Vulkan can draw
-  /// into smaller mip levels, which tells the two apart.
-  static final bool _canShadow =
-      defaultTargetPlatform != TargetPlatform.android || gpuContext.doesSupportFramebufferRenderMipmap;
+  /// On Android's OpenGL path, anything lit under a shadow-casting sun comes out blank.
+  static final bool _canShadow = !androidOpenGl;
 
   void _light() {
     final toSun = Vector3(-45.9, 26, -88.3)..normalize();

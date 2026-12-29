@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   engine:
     path: packages/engine
+  flutter_gpu:
+    sdk: flutter
   flutter_scene: 0.25.1
   material_ui: ^1.1.0
   hooks: any

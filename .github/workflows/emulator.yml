@@ -3,7 +3,7 @@ name: Android emulator
 on:
   push:
     branches: [master, "claude/**"]
-    paths: [mobile/tools/emulator.sh, .github/workflows/emulator.yml]
+    paths: [mobile/lib/**, mobile/packages/**, mobile/android/**, mobile/pubspec.yaml, mobile/tools/emulator.sh, .github/workflows/emulator.yml]
   workflow_dispatch:
 
 concurrency:
