@@ -76,7 +76,8 @@ class Sound {
   String _place = 'corner';
 
   Future<void> load() async {
-    if (_ready || kDebugMode && const bool.fromEnvironment('FLUTTER_TEST')) return;
+    const mute = bool.fromEnvironment('MUTE') || kDebugMode && bool.fromEnvironment('FLUTTER_TEST');
+    if (_ready || mute) return;
     try {
       final so = SoLoud.instance;
       await so.init(bufferSize: 1024).timeout(const Duration(seconds: 8));

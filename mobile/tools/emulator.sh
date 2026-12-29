@@ -4,6 +4,7 @@
 set -eu
 apk=$1
 out=$2
+bootcamp=$3 # how far down the Boot camp button is, which differs with the system's bars
 app=com.uririnathaniel.deadandinjured
 ADB=$(which adb)
 adb() { timeout 90 "$ADB" "$@"; }
@@ -28,7 +29,7 @@ logger=$!
 adb shell am start -n "$app/.MainActivity"
 for i in 1 2 3 4 5 6 7 8; do sleep 8; shot "0-start-$i"; done
 shot 1-home
-adb shell input tap 360 916
+adb shell input tap 360 "$bootcamp"
 sleep 8; shot 2-lesson-a; sleep 12; shot 2-lesson-b
 for code in 1234 5678 6782; do
   adb shell input text "$code"

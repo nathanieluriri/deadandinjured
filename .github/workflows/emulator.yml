@@ -26,15 +26,17 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: field, defines: "" }
-          - { name: flat, defines: "--dart-define FLAT=true" }
+          - { name: field-34, api: 34, tap: 995, defines: "" }
+          - { name: flat-34, api: 34, tap: 995, defines: "--dart-define FLAT=true" }
+          - { name: field-35, api: 35, tap: 916, defines: "" }
+          - { name: flat-35, api: 35, tap: 916, defines: "--dart-define FLAT=true" }
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: { flutter-version: 3.50.4, cache: true }
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
-      - run: flutter build apk --release --target-platform android-x64 --dart-define LOG_LESSONS=true ${{ matrix.defines }}
+      - run: flutter build apk --release --target-platform android-x64 --dart-define LOG_LESSONS=true --dart-define MUTE=true ${{ matrix.defines }}
       - name: Let the emulator use the machine's own processor
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -43,15 +45,14 @@ jobs:
       - uses: reactivecircus/android-emulator-runner@v2
         timeout-minutes: 15
         with:
-          # On 34 the emulator itself dies within a minute or two of steady drawing.
-          api-level: 35
+          api-level: ${{ matrix.api }}
           arch: x86_64
           cores: 4
           ram-size: 3072M
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           working-directory: mobile
-          script: tools/emulator.sh build/app/outputs/flutter-apk/app-release.apk build/emulator
+          script: tools/emulator.sh build/app/outputs/flutter-apk/app-release.apk build/emulator ${{ matrix.tap }}
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: "emulator-${{ matrix.name }}", path: mobile/build/emulator, retention-days: 14 }
