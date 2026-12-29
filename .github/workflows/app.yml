@@ -82,6 +82,14 @@ jobs:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { graphics: vulkan, flags: "-gpu swiftshader_indirect" }
+          - { graphics: lavapipe, flags: "-gpu lavapipe" }
+          - { graphics: opengl, flags: "-gpu swiftshader_indirect -feature -Vulkan" }
+    name: emulator-${{ matrix.graphics }}
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -102,9 +110,9 @@ jobs:
           cores: 4
           ram-size: 3072M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window ${{ matrix.flags }} -no-snapshot -noaudio -no-boot-anim
           working-directory: mobile
           script: tools/emulator.sh build/app/outputs/flutter-apk/app-release.apk build/emulator
       - uses: actions/upload-artifact@v7
         if: always()
-        with: { name: emulator, path: mobile/build/emulator, retention-days: 14 }
+        with: { name: "emulator-${{ matrix.graphics }}", path: mobile/build/emulator, retention-days: 14 }

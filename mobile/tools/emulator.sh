@@ -8,14 +8,23 @@ app=com.uririnathaniel.deadandinjured
 ADB=$(which adb)
 adb() { timeout 90 "$ADB" "$@"; }
 mkdir -p "$out"
+logger=
 shot() { echo "$(date +%T) $1"; adb exec-out screencap -p > "$out/$1.png" || echo "no picture of $1"; }
-finish() { adb logcat -d > "$out/log.txt"; }
+finish() {
+  kill "$logger" 2>/dev/null || true
+  grep -E "flutter|Impeller|AndroidRuntime|DEBUG  |lowmemorykiller|ANR in" "$out/log.txt" | tail -60 || true
+  free -m
+  sudo dmesg | tail -15 || true
+}
 trap finish EXIT
 
 adb shell wm size 720x1600
 adb shell wm density 300
 adb install "$apk"
 adb logcat -c
+# Written as it happens, because the log is lost if the emulator itself dies.
+"$ADB" logcat > "$out/log.txt" 2>&1 &
+logger=$!
 adb shell am start -n "$app/.MainActivity"
 sleep 40; shot 1-home
 adb shell input keyevent 66
@@ -27,5 +36,4 @@ for code in 1234 5678 6782; do
   sleep 30; shot "4-after-$code"
 done
 adb shell pidof "$app"
-adb logcat -d -s AndroidRuntime:E > "$out/crashes.txt"
-if grep -q "FATAL" "$out/crashes.txt"; then cat "$out/crashes.txt"; exit 1; fi
+if grep -q "FATAL EXCEPTION\|Fatal signal" "$out/log.txt"; then exit 1; fi
