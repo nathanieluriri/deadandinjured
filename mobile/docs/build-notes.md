@@ -14,6 +14,10 @@
 | Shorebird patches | Built in, idle until the owner runs `shorebird init` |
 | Windows, macOS, iOS, Android, Linux, web | Built by the App workflow on GitHub |
 
+![A battle, the scope, a cracked code and the report](app-desktop.jpg)
+
+Pictures come from a machine without a graphics chip, where the app drops its own resolution. Real hardware is sharper.
+
 ### Not done
 
 - **Speed on a real phone.** Nothing here has run on one. The app lowers its own resolution when frames run late, but only a phone can prove 60 fps. Steps are under Phase 0.

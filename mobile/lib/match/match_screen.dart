@@ -55,6 +55,8 @@ class _MatchScreenState extends State<MatchScreen> {
   }
 
   void _pause(bool on) {
+    final waiting = !m.source.local && (m.state == null || m.state!.phase == 'lobby');
+    if (on && (waiting || m.told)) return;
     setState(() => _menu = on);
     m.pause(on);
     if (!on) _focus.requestFocus();

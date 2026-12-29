@@ -359,6 +359,8 @@ class MatchController extends ChangeNotifier {
     beat = -1;
     switch (result) {
       case 'draw':
+        field.hands(true);
+        hint = 'Both the same. Draw again.';
         _show('Draw', 'again', true);
       case 'win':
         _show('Draw won', m['orders'] == 'me' ? 'your orders stand' : 'the crates are yours', true);

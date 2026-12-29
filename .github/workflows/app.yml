@@ -81,6 +81,7 @@ jobs:
   emulator:
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
@@ -94,6 +95,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - uses: reactivecircus/android-emulator-runner@v2
+        timeout-minutes: 15
         with:
           api-level: 34
           arch: x86_64
@@ -104,5 +106,5 @@ jobs:
           working-directory: mobile
           script: tools/emulator.sh build/app/outputs/flutter-apk/app-release.apk build/emulator
       - uses: actions/upload-artifact@v7
-        if: ${{ !cancelled() }}
+        if: always()
         with: { name: emulator, path: mobile/build/emulator, retention-days: 14 }

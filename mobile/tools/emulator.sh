@@ -5,8 +5,10 @@ set -eu
 apk=$1
 out=$2
 app=com.uririnathaniel.deadandinjured
+ADB=$(which adb)
+adb() { timeout 90 "$ADB" "$@"; }
 mkdir -p "$out"
-shot() { adb exec-out screencap -p > "$out/$1.png"; }
+shot() { echo "$(date +%T) $1"; adb exec-out screencap -p > "$out/$1.png" || echo "no picture of $1"; }
 finish() { adb logcat -d > "$out/log.txt"; }
 trap finish EXIT
 
@@ -14,7 +16,7 @@ adb shell wm size 720x1600
 adb shell wm density 300
 adb install "$apk"
 adb logcat -c
-adb shell am start -W -n "$app/.MainActivity"
+adb shell am start -n "$app/.MainActivity"
 sleep 40; shot 1-home
 adb shell input keyevent 66
 sleep 25; shot 2-lesson

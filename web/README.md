@@ -60,3 +60,9 @@ iQLY activations land with `?ref={code}`. The Worker stores that code on the pla
 Passwords are hashed with PBKDF2 and a pepper kept as a Worker secret (`wrangler secret put PEPPER`); set it once, before anyone adds a password. Google sign-in needs an OAuth client of type Web application whose redirect URI is `https://dead-and-injured.uririnathaniel.workers.dev/api/auth/google/callback`: its ID is in `wrangler.jsonc` and its secret is a Worker secret (`wrangler secret put GOOGLE_CLIENT_SECRET`). A database made before Google sign-in gets its column once, before `schema.sql`: `npx wrangler d1 execute dead-and-injured --remote --command "ALTER TABLE players ADD COLUMN google TEXT"`. The icons and logo images in `static/` come from the live 3D logo: `node tools/logo-shots.mjs` with `wrangler dev` running, and `node tools/icons.mjs` for the SVG favicon.
 
 Everything fits the Workers free plan: static assets are free, rooms sleep between moves, and D1 is written once per match.
+
+## The app's side of the server
+
+The Flutter app in `../mobile` uses the same rooms, accounts and leaderboard. It signs in with a token in the `Authorization` header instead of a cookie, and adds `/api/app`, `/api/report`, `/api/block`, `/api/account/delete` and the Google and Apple token sign-ins.
+
+A new database needs `schema.sql` and then `sql/002-app.sql`. The live database needs `sql/002-app.sql` once, **before** the next deploy. The steps and the optional variables are in [`../mobile/docs/release.md`](../mobile/docs/release.md).
