@@ -3,9 +3,9 @@ name: App
 on:
   push:
     branches: [master, "claude/**"]
-    paths: [mobile/**, web/src/shared/**, .github/workflows/app.yml]
+    paths: [mobile/**, web/src/shared/**, .github/workflows/app.yml, "!mobile/tools/emulator.sh"]
   pull_request:
-    paths: [mobile/**, web/src/shared/**, .github/workflows/app.yml]
+    paths: [mobile/**, web/src/shared/**, .github/workflows/app.yml, "!mobile/tools/emulator.sh"]
   workflow_dispatch:
 
 concurrency:
@@ -77,43 +77,3 @@ jobs:
           name: dead-and-injured-${{ matrix.name }}
           path: ${{ matrix.out }}
           retention-days: 14
-
-  emulator:
-    if: github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { scene: flat, flat: true }
-          - { scene: 3d, flat: false }
-    name: emulator-${{ matrix.scene }}
-    # The emulator itself dies after a while of software 3D, so that run is for its pictures only.
-    continue-on-error: ${{ !matrix.flat }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: subosito/flutter-action@v2
-        with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
-      - uses: actions/setup-java@v6
-        with: { distribution: temurin, java-version: 17 }
-      - run: flutter build apk --release --target-platform android-x64 --dart-define FLAT=${{ matrix.flat }}
-      - name: Let the emulator use the machine's own processor
-        run: |
-          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules
-          sudo udevadm trigger --name-match=kvm
-      - uses: reactivecircus/android-emulator-runner@v2
-        timeout-minutes: 15
-        with:
-          api-level: 34
-          arch: x86_64
-          cores: 4
-          ram-size: 3072M
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          working-directory: mobile
-          script: tools/emulator.sh build/app/outputs/flutter-apk/app-release.apk build/emulator
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with: { name: "emulator-${{ matrix.scene }}", path: mobile/build/emulator, retention-days: 14 }

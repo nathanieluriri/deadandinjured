@@ -7,6 +7,7 @@ import '../match/console.dart' show DigitKey;
 import '../match/controller.dart';
 import '../match/notebook.dart' show VolleyRow;
 import '../net/api.dart';
+import '../platform/updater.dart' show appVersion;
 import '../ui/objects.dart';
 import '../ui/theme.dart';
 import 'account.dart';
@@ -1044,7 +1045,7 @@ class _About extends StatelessWidget {
       listenable: hq.updater,
       builder: (context, _) => Text(
         [
-          if (hq.updater.version.isNotEmpty) 'Version ${hq.updater.version}',
+          'Version $appVersion',
           if (hq.updater.patch != null) 'patch ${hq.updater.patch}',
           if (hq.updater.ready) 'a new patch starts with the next launch',
         ].join(', '),

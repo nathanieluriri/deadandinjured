@@ -272,6 +272,8 @@ class Battlefield implements Field {
     }
   }
 
+  static const _try = String.fromEnvironment('FIELD_TRY');
+
   void _light() {
     final toSun = Vector3(-45.9, 26, -88.3)..normalize();
     final sky = GradientSkySource(
@@ -284,7 +286,7 @@ class Battlefield implements Field {
     );
     scene
       ..skybox = Skybox(sky)
-      ..environment = EnvironmentMap.fromSky(sky)
+      ..environment = _try == 'noenv' ? EnvironmentMap.empty() : EnvironmentMap.fromSky(sky)
       ..environmentIntensity = 1.3
       ..toneMapping = ToneMappingMode.aces
       ..exposure = 1.2
@@ -292,7 +294,7 @@ class Battlefield implements Field {
         direction: -toSun,
         color: linear(0xffa35f),
         intensity: 3.4,
-        castsShadow: true,
+        castsShadow: _try != 'noshadow',
         shadowCascadeCount: 2,
         shadowMaxDistance: 48,
       );
@@ -305,7 +307,7 @@ class Battlefield implements Field {
       ),
     );
     scene.fog
-      ..enabled = true
+      ..enabled = _try != 'nofog'
       ..mode = FogMode.linear
       ..color = Sky.fog
       ..start = 34

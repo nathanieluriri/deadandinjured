@@ -28,8 +28,8 @@ logger=$!
 adb shell am start -n "$app/.MainActivity"
 for i in 1 2 3 4 5 6 7 8; do sleep 8; shot "0-start-$i"; done
 shot 1-home
-adb shell input keyevent 66
-sleep 25; shot 2-lesson
+adb shell input tap 360 995
+sleep 8; shot 2-lesson-a; sleep 12; shot 2-lesson-b
 for code in 1234 5678 6782; do
   adb shell input text "$code"
   sleep 3; shot "3-typed-$code"
