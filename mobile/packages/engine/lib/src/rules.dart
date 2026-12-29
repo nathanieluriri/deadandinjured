@@ -156,3 +156,8 @@ final nameRe = RegExp(r'^[A-Za-z0-9][A-Za-z0-9 _-]{1,14}[A-Za-z0-9]$');
 String cleanName(String? s) => (s ?? '').trim().replaceAll(RegExp(r'\s+'), ' ');
 
 final roomRe = RegExp(r'^[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{5}$');
+
+/// The code of the day, the same on every phone. [day] is a UTC date such as `2026-12-29`.
+String dailyCode(String day) =>
+    randomCode(seededRng(day.codeUnits.fold(2166136261, (h, c) => ((h ^ c) * 403) & 0xffffffff)));
+const dailyShots = 7;

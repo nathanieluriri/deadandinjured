@@ -1,12 +1,11 @@
 {
-    "name": "deadandinjured",
-    "short_name": "deadandinjured",
+    "name": "Dead & Injured",
+    "short_name": "Dead & Injured",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#2a1a2b",
+    "theme_color": "#2a1a2b",
+    "description": "Crack their code before they crack yours.",
     "prefer_related_applications": false,
     "icons": [
         {

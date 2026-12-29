@@ -8,6 +8,9 @@ analyzer:
     - web/**
     - flutter_scene_generated/**
     - packages/**
+    - windows/**
+    - macos/**
+    - linux/**
 
 formatter:
   page_width: 110

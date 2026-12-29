@@ -57,6 +57,56 @@ function bytes(doc, colors) {
   return doc.createAccessor().setType("VEC3").setNormalized(true).setArray(a).setBuffer(doc.getRoot().listBuffers()[0]);
 }
 
+// A still pose made from the first moment of Idle with some bones turned, saved as a clip.
+function pose(doc, name, bendIt) {
+  const root = doc.getRoot();
+  const idle = root.listAnimations().find((a) => a.getName() === "Idle");
+  const objects = new Map(root.listNodes().map((n) => [n, new THREE.Object3D()]));
+  for (const [n, o] of objects) {
+    o.position.fromArray(n.getTranslation());
+    o.quaternion.fromArray(n.getRotation());
+    o.scale.fromArray(n.getScale());
+    for (const c of n.listChildren()) o.add(objects.get(c));
+  }
+  for (const ch of idle.listChannels()) {
+    const o = objects.get(ch.getTargetNode());
+    const v = ch.getSampler().getOutput().getElement(0, []);
+    const to = { translation: o.position, rotation: o.quaternion, scale: o.scale }[ch.getTargetPath()];
+    to?.fromArray(v);
+  }
+  const top = [...objects.values()].find((o) => !o.parent);
+  const named = (n) => objects.get(root.listNodes().find((x) => x.getName() === n));
+  const turned = new Set();
+  bendIt({
+    bend(n, angle) {
+      const o = named(n);
+      o.quaternion.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), angle));
+      turned.add(o);
+    },
+    aim(n, next, to) {
+      const o = named(n);
+      top.updateMatrixWorld(true);
+      const child = next ? named(next) : o.children[0];
+      const from = new THREE.Vector3().setFromMatrixPosition(child.matrixWorld).sub(new THREE.Vector3().setFromMatrixPosition(o.matrixWorld)).normalize();
+      const turn = new THREE.Quaternion().setFromUnitVectors(from, to.normalize());
+      const parent = o.parent.getWorldQuaternion(new THREE.Quaternion());
+      o.quaternion.premultiply(parent).premultiply(turn).premultiply(parent.clone().invert());
+      turned.add(o);
+    },
+  });
+  const buffer = root.listBuffers()[0];
+  const acc = (type, a) => doc.createAccessor().setType(type).setArray(new Float32Array(a)).setBuffer(buffer);
+  const times = acc("SCALAR", [0, 1]);
+  const clip = doc.createAnimation(name);
+  for (const ch of idle.listChannels()) {
+    const o = objects.get(ch.getTargetNode());
+    const path = ch.getTargetPath();
+    const v = { translation: o.position, rotation: o.quaternion, scale: o.scale }[path].toArray();
+    const sampler = doc.createAnimationSampler().setInput(times).setOutput(acc(path === "rotation" ? "VEC4" : "VEC3", [...v, ...v]));
+    clip.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(ch.getTargetNode()).setTargetPath(path).setSampler(sampler));
+  }
+}
+
 // Skin stays white in a primitive of its own, so the app can tint each man's.
 for (const side of ["me", "opp"]) {
   const doc = await read("soldier");
@@ -82,6 +132,16 @@ for (const side of ["me", "opp"]) {
     prim.setIndices(indices(split.cloth));
     mesh.addPrimitive(skin);
   }
+  pose(doc, "HandsUp", (b) => {
+    for (const [k, sign] of [["L", 1], ["R", -1]]) {
+      b.aim(`UpperArm.${k}`, `LowerArm.${k}`, new THREE.Vector3(0.72 * sign, 0.62, 0.12));
+      b.aim(`LowerArm.${k}`, null, new THREE.Vector3(0.1 * sign, 1, 0.12));
+    }
+  });
+  pose(doc, "Hurt", (b) => {
+    b.bend("Abdomen", 0.42);
+    b.bend("Neck", 0.2);
+  });
   node("Head").addChild(node("helmet"));
   node("Index1.R").addChild(node("rifle"));
   await doc.transform(prune({ keepAttributes: true }));

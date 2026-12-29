@@ -15,13 +15,14 @@ export class Lobby extends DurableObject {
     if (req.headers.get("Upgrade") !== "websocket") return new Response("Expected a websocket", { status: 426 });
     const id = req.headers.get("x-pid");
     const name = req.headers.get("x-name");
+    const blocks = (req.headers.get("x-blocks") || "").split(",").filter(Boolean).slice(0, 50);
     const orders = packOrders(new URL(req.url).searchParams.get("o"));
     for (const old of this.ctx.getWebSockets(id)) {
       try { old.close(4001, "Searching in another tab"); } catch {}
     }
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server, [id]);
-    server.serializeAttachment({ id, name, at: Date.now(), orders });
+    server.serializeAttachment({ id, name, at: Date.now(), orders, blocks });
     this.match();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -41,10 +42,16 @@ export class Lobby extends DurableObject {
 
   async pair(except) {
     const list = this.waiting(except);
+    const waiting = list.length;
+    let paired = 0;
+    const apart = (a, b) => a.id === b.id || a.blocks?.includes(b.id) || b.blocks?.includes(a.id);
     while (list.length >= 2) {
       const a = list.shift();
-      const i = list.findIndex((x) => x.id !== a.id);
-      if (i < 0) break;
+      const i = list.findIndex((x) => !apart(a, x));
+      if (i < 0) {
+        this.tell(a, waiting - paired);
+        continue;
+      }
       const b = list.splice(i, 1)[0];
       let code = null;
       for (let n = 0; n < 6 && !code; n++) {
@@ -54,6 +61,7 @@ export class Lobby extends DurableObject {
         if ((await room.init({ code: c, host: { id: a.id, name: a.name }, guest: { id: b.id, name: b.name }, offers })).ok) code = c;
       }
       if (!code) break;
+      paired += 2;
       for (const x of [a, b]) {
         try {
           x.ws.send(JSON.stringify({ t: "matched", code }));
@@ -61,10 +69,11 @@ export class Lobby extends DurableObject {
         } catch {}
       }
     }
-    const n = list.length;
-    for (const x of list) {
-      try { x.ws.send(JSON.stringify({ t: "queue", n })); } catch {}
-    }
+    for (const x of list) this.tell(x, waiting - paired);
+  }
+
+  tell(x, n) {
+    try { x.ws.send(JSON.stringify({ t: "queue", n })); } catch {}
   }
 
   async webSocketMessage(ws, raw) {

@@ -24,9 +24,11 @@ abstract final class Sky {
 const skins = [0xc68e5a, 0x9c6a3e, 0xe2b384, 0x7a4d2b, 0xd09a66, 0x5e3b22, 0xb57f4f, 0xeec59a];
 
 enum Side {
-  me(6, math.pi),
-  opp(-18, 0);
+  me(6, 1, math.pi, 0xe8e0d2),
+  opp(-18, -1, 0, 0xc4492f);
 
-  const Side(this.z, this.facing);
-  final double z, facing;
+  const Side(this.z, this.dir, this.facing, this.clay);
+  final double z, dir, facing;
+  final int clay;
+  Side get other => this == me ? opp : me;
 }

@@ -7,7 +7,7 @@ import 'package:flutter_scene/scene.dart' show SceneView;
 import 'package:material_ui/material_ui.dart';
 
 import '../field/battlefield.dart';
-import '../field/shots.dart';
+import '../audio/sound.dart';
 import 'recorder.dart';
 
 /// Phase 0: is the 3D engine fast and steady enough on a real phone?
@@ -22,6 +22,7 @@ class _FieldTestScreenState extends State<FieldTestScreen> {
   final _recorder = Recorder();
   Battlefield? _field;
   String _general = '';
+  bool _smoking = true;
   String? _error;
   bool _ready = false;
 
@@ -34,8 +35,10 @@ class _FieldTestScreenState extends State<FieldTestScreen> {
   Future<void> _load() async {
     try {
       _general = await compute(timeGeneral, null);
-      final field = await Battlefield.load();
-      field.smoking = true;
+      final field = await Battlefield.load(Sound());
+      field.smoke(true, _smoking);
+      field.smoke(false, _smoking);
+      field.rig.cutTo('home');
       if (mounted) setState(() => _field = field);
     } catch (e, s) {
       debugPrint('$e\n$s');
@@ -45,7 +48,7 @@ class _FieldTestScreenState extends State<FieldTestScreen> {
 
   void _change(void Function(Battlefield f) edit) {
     setState(() => edit(_field!));
-    _recorder.restart(', smoke ${_field!.smoking ? 'on' : 'off'}, scale ${_field!.renderScale}');
+    _recorder.restart(', smoke ${_smoking ? 'on' : 'off'}, scale ${_field!.renderScale}');
   }
 
   Future<void> _copy() async {
@@ -85,8 +88,9 @@ class _FieldTestScreenState extends State<FieldTestScreen> {
             field.scene,
             warmUp: true,
             loadingBuilder: (_, _) => const Center(child: Text('Loading shaders...')),
-            cameraBuilder: (t) => Shot.home.camera(aspect, drift: t.inMicroseconds / 1e6),
-            onTick: (_, _) {
+            cameraBuilder: (t) => (field.rig..resize(aspect)).camera(),
+            onTick: (_, dt) {
+              field.tick(dt);
               if (_ready) return;
               _ready = true;
               _recorder.start();
@@ -105,8 +109,13 @@ class _FieldTestScreenState extends State<FieldTestScreen> {
                     runSpacing: 8,
                     children: [
                       FilledButton(
-                        onPressed: () => _change((f) => f.smoking = !f.smoking),
-                        child: Text(field.smoking ? 'Lift smoke' : 'Pop smoke'),
+                        onPressed: () => _change((f) {
+                          _smoking = !_smoking;
+                          f
+                            ..smoke(true, _smoking)
+                            ..smoke(false, _smoking);
+                        }),
+                        child: Text(_smoking ? 'Lift smoke' : 'Pop smoke'),
                       ),
                       FilledButton(
                         onPressed: () => _change((f) => f.renderScale = f.renderScale == 1 ? 0.7 : 1),

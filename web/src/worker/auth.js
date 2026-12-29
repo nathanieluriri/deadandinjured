@@ -1,4 +1,5 @@
 import { NAME_RE, cleanName } from "../shared/rules.js";
+import { rude } from "./names.js";
 
 const COOKIE = "di_s";
 const SESSION_DAYS = 180;
@@ -40,6 +41,9 @@ function readCookie(req) {
   return m ? m[1] : null;
 }
 
+// The apps carry their session in a header; browsers keep it in the cookie.
+const readToken = (req) => (req.headers.get("Authorization") || "").match(/^Bearer ([A-Za-z0-9_-]{20,})$/)?.[1] ?? readCookie(req);
+
 export function cookieFor(token, url) {
   const secure = url.protocol === "https:" ? "; Secure" : "";
   if (!token) return `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`;
@@ -47,7 +51,7 @@ export function cookieFor(token, url) {
 }
 
 export async function currentPlayer(req, env) {
-  const token = readCookie(req);
+  const token = readToken(req);
   if (!token) return null;
   return env.DB.prepare(
     "SELECT p.* FROM sessions s JOIN players p ON p.id = s.player_id WHERE s.token_hash = ?1 AND s.expires_at > ?2",
@@ -63,7 +67,7 @@ export async function startSession(env, playerId) {
 }
 
 export async function endSession(req, env) {
-  const token = readCookie(req);
+  const token = readToken(req);
   if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?1").bind(await sha256(token)).run();
 }
 
@@ -76,6 +80,7 @@ export function checkName(raw) {
 export async function enlist(env, raw) {
   const n = checkName(raw);
   if (n.error) return n;
+  if (rude(n.name)) return { error: "Pick another callsign" };
   const id = random(12);
   const r = await env.DB.prepare("INSERT OR IGNORE INTO players (id, name, name_key, created_at) VALUES (?1, ?2, ?3, ?4)")
     .bind(id, n.name, n.key, Date.now()).run();
@@ -94,7 +99,7 @@ export async function login(env, raw, password) {
 export function publicPlayer(p) {
   if (!p) return null;
   return {
-    id: p.id, name: p.name, secured: !!(p.pass_hash || p.google), google: !!p.google,
+    id: p.id, name: p.name, secured: !!(p.pass_hash || p.google || p.apple), google: !!p.google, apple: !!p.apple,
     wins: p.wins, losses: p.losses, draws: p.draws, kills: p.kills, best: p.best,
     soloWins: p.solo_wins, soloLosses: p.solo_losses, soloDraws: p.solo_draws ?? 0,
   };

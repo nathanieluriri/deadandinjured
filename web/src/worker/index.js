@@ -3,6 +3,7 @@ import { Lobby } from "./lobby.js";
 import { currentPlayer, startSession, endSession, cookieFor, enlist, login, hashPassword, publicPlayer } from "./auth.js";
 import { googleReady, googleStart, googleCallback, pendingGoogle, linkGoogle, clearPending } from "./google.js";
 import { roomCode, ROOM_RE, cleanOrders } from "../shared/rules.js";
+import { appRoute, blockedBy, crowded, wellKnown } from "./app.js";
 import { afterAccount, afterMatch, bindCode, cleanCode, codeCookie, readCode } from "./iqly.js";
 
 export { Room, Lobby };
@@ -32,7 +33,8 @@ async function signedIn(req, env, url, id, status = 200, ctx) {
   if (code) await bindCode(env, id, code);
   afterAccount(env, ctx, { playerId: id, code });
   const p = await env.DB.prepare("SELECT * FROM players WHERE id = ?1").bind(id).first();
-  const res = json({ player: publicPlayer(p), linked }, status, { "Set-Cookie": cookieFor(token, url) });
+  const app = req.headers.get("X-Client") === "app";
+  const res = json({ player: publicPlayer(p), linked, ...(app && { token }) }, status, { "Set-Cookie": cookieFor(token, url) });
   if (sub) res.headers.append("Set-Cookie", clearPending(url));
   if (code) res.headers.append("Set-Cookie", codeCookie(code, url));
   return res;
@@ -41,6 +43,10 @@ async function signedIn(req, env, url, id, status = 200, ctx) {
 async function api(req, env, url, ctx) {
   const path = url.pathname;
   if (req.method === "POST" && !sameOrigin(req, url)) return json({ error: "Bad origin" }, 403);
+  if (await crowded(req, env, path)) return json({ error: "Too many tries. Wait a minute." }, 429);
+
+  const app = await appRoute(req, env, path, { json, body, enter: (id, status) => signedIn(req, env, url, id, status, ctx) });
+  if (app) return app;
 
   if (path === "/api/me" && req.method === "GET") return json({ player: publicPlayer(await currentPlayer(req, env)), google: googleReady(env) });
 
@@ -147,6 +153,7 @@ async function socket(req, env, url) {
   const fwd = new Request(req);
   fwd.headers.set("x-pid", me.id);
   fwd.headers.set("x-name", me.name);
+  if (url.pathname === "/ws/lobby") fwd.headers.set("x-blocks", (await blockedBy(env, me.id)).join(","));
   return stub.fetch(fwd);
 }
 
@@ -155,6 +162,7 @@ export default {
     const url = new URL(req.url);
     try {
       if (url.pathname.startsWith("/ws/")) return await socket(req, env, url);
+      if (url.pathname.startsWith("/.well-known/")) return wellKnown(env, url.pathname) ?? new Response("Not found", { status: 404 });
       if (url.pathname.startsWith("/api/")) return await api(req, env, url, ctx);
     } catch (e) {
       console.error(e);
