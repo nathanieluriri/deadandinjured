@@ -31,7 +31,7 @@ jobs:
       PLATFORM: ${{ inputs.platform }}
       VERSION: ${{ inputs.version }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Check the setup
         run: |
           test -f shorebird.yaml || { echo "Run 'shorebird init' in mobile/ and commit shorebird.yaml first."; exit 1; }
@@ -40,7 +40,7 @@ jobs:
       - if: inputs.platform == 'linux'
         run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev libasound2-dev liblzma-dev
       - if: inputs.platform == 'android'
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
       - if: inputs.platform == 'android'
         name: Android signing

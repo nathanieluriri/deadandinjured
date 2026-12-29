@@ -26,7 +26,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
       - run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev libasound2-dev liblzma-dev
@@ -37,7 +37,7 @@ jobs:
       - run: flutter test
 
   build:
-    needs: test
+    name: ${{ matrix.name }}
     if: github.event_name != 'pull_request'
     strategy:
       fail-fast: false
@@ -51,19 +51,58 @@ jobs:
           - { os: macos-latest, name: ios, run: "flutter build ios --release --no-codesign && ditto -c -k --keepParent build/ios/iphoneos/Runner.app build/ios.zip", out: "mobile/build/ios.zip" }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
       - if: matrix.name == 'linux'
         run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev libasound2-dev liblzma-dev
       - if: matrix.name == 'android'
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
+      # The same test key each time, so a new build installs over the last one.
+      - if: matrix.name == 'android'
+        uses: actions/cache@v6
+        with: { path: ~/.android/debug.keystore, key: debug-key }
+      - if: matrix.name == 'android'
+        run: |
+          mkdir -p ~/.android
+          test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 \
+            -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
       - run: flutter pub get
       - run: ${{ matrix.run }}
         shell: bash
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v7
         with:
           name: dead-and-injured-${{ matrix.name }}
           path: ${{ matrix.out }}
           retention-days: 14
+
+  emulator:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 17 }
+      - run: flutter build apk --release --target-platform android-x64
+      - name: Let the emulator use the machine's own processor
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          cores: 4
+          ram-size: 3072M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          working-directory: mobile
+          script: tools/emulator.sh build/app/outputs/flutter-apk/app-release.apk build/emulator
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() }}
+        with: { name: emulator, path: mobile/build/emulator, retention-days: 14 }
