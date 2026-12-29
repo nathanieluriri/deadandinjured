@@ -1,0 +1,69 @@
+name: App
+
+on:
+  push:
+    branches: [master, "claude/**"]
+    paths: [mobile/**, web/src/shared/**, .github/workflows/app.yml]
+  pull_request:
+    paths: [mobile/**, web/src/shared/**, .github/workflows/app.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: app-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER: 3.50.4
+
+defaults:
+  run:
+    working-directory: mobile
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
+      - run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev libasound2-dev liblzma-dev
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: dart test
+        working-directory: mobile/packages/engine
+      - run: flutter test
+
+  build:
+    needs: test
+    if: github.event_name != 'pull_request'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, name: android, run: "flutter build apk --release", out: "mobile/build/app/outputs/flutter-apk/app-release.apk" }
+          - { os: ubuntu-latest, name: linux, run: "flutter build linux --release", out: "mobile/build/linux/x64/release/bundle" }
+          - { os: ubuntu-latest, name: web, run: "flutter build web --release", out: "mobile/build/web" }
+          - { os: windows-latest, name: windows, run: "flutter build windows --release", out: "mobile/build/windows/x64/runner/Release" }
+          - { os: macos-latest, name: macos, run: "flutter build macos --release && ditto -c -k --keepParent build/macos/Build/Products/Release/*.app build/macos.zip", out: "mobile/build/macos.zip" }
+          - { os: macos-latest, name: ios, run: "flutter build ios --release --no-codesign && ditto -c -k --keepParent build/ios/iphoneos/Runner.app build/ios.zip", out: "mobile/build/ios.zip" }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: "${{ env.FLUTTER }}", cache: true }
+      - if: matrix.name == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev libasound2-dev liblzma-dev
+      - if: matrix.name == 'android'
+        uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - run: flutter pub get
+      - run: ${{ matrix.run }}
+        shell: bash
+      - uses: actions/upload-artifact@v5
+        with:
+          name: dead-and-injured-${{ matrix.name }}
+          path: ${{ matrix.out }}
+          retention-days: 14

@@ -98,8 +98,10 @@ class _EndScreenState extends State<EndScreen> {
                     Text(v.line, textAlign: TextAlign.center, style: Type.typedBold),
                     gap,
                     if (codes != null)
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                      Wrap(
+                        alignment: WrapAlignment.spaceEvenly,
+                        spacing: 14,
+                        runSpacing: 8,
                         children: [
                           for (final (label, code, theirs) in [
                             ('Your code', codes['me'], false),

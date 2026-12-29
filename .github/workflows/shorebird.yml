@@ -1,0 +1,59 @@
+name: Shorebird
+
+# Off until mobile/shorebird.yaml and the SHOREBIRD_TOKEN secret exist: see mobile/docs/release.md.
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: A release goes to the stores. A patch reaches phones that already have that release.
+        type: choice
+        options: [patch, release]
+      platform:
+        type: choice
+        options: [android, ios, windows, macos, linux]
+      version:
+        description: "For a patch: the release to patch, such as 1.0.0+1"
+        default: latest
+
+permissions:
+  contents: read
+
+jobs:
+  shorebird:
+    runs-on: ${{ (inputs.platform == 'ios' || inputs.platform == 'macos') && 'macos-latest' || inputs.platform == 'windows' && 'windows-latest' || 'ubuntu-latest' }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: mobile
+    env:
+      SHOREBIRD_TOKEN: ${{ secrets.SHOREBIRD_TOKEN }}
+      KIND: ${{ inputs.kind }}
+      PLATFORM: ${{ inputs.platform }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Check the setup
+        run: |
+          test -f shorebird.yaml || { echo "Run 'shorebird init' in mobile/ and commit shorebird.yaml first."; exit 1; }
+          test -n "$SHOREBIRD_TOKEN" || { echo "Add the SHOREBIRD_TOKEN secret first."; exit 1; }
+      - uses: shorebirdtech/setup-shorebird@v1
+      - if: inputs.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libgtk-3-dev libsecret-1-dev libasound2-dev liblzma-dev
+      - if: inputs.platform == 'android'
+        uses: actions/setup-java@v5
+        with: { distribution: temurin, java-version: 17 }
+      - if: inputs.platform == 'android'
+        name: Android signing
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PROPERTIES: ${{ secrets.ANDROID_KEY_PROPERTIES }}
+        run: |
+          test -n "$KEYSTORE" && test -n "$PROPERTIES" || { echo "Add ANDROID_KEYSTORE_BASE64 and ANDROID_KEY_PROPERTIES first."; exit 1; }
+          echo "$KEYSTORE" | base64 --decode > android/app/upload.jks
+          printf '%s\n' "$PROPERTIES" > android/key.properties
+      - run: |
+          if [ "$KIND" = release ]; then
+            shorebird release "$PLATFORM" --flutter-version=3.50.4
+          else
+            shorebird patch "$PLATFORM" --release-version="$VERSION"
+          fi

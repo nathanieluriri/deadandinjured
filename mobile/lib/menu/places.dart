@@ -49,33 +49,44 @@ class Places extends StatelessWidget {
           bindings: {if (!corner) const SingleActivator(LogicalKeyboardKey.escape): () => hq.go(back)},
           child: FocusScope(
             autofocus: true,
-            child: SafeArea(
-              child: Stack(
-                children: [
-                  Align(
-                    alignment: wide ? Alignment.centerRight : Alignment.bottomCenter,
-                    child: SizedBox(
-                      width: wide ? 430 : 560,
-                      child: SingleChildScrollView(
-                        reverse: !wide && corner,
-                        padding: EdgeInsets.fromLTRB(
-                          12,
-                          wide ? 24 : box.maxHeight * (corner ? 0.3 : 0.2),
-                          12,
-                          14,
-                        ),
-                        child: body,
-                      ),
+            child: Stack(
+              children: [
+                if (corner)
+                  Positioned.fill(
+                    child: GestureDetector(
+                      excludeFromSemantics: true,
+                      onTapUp: (d) => hq.touch(d.localPosition, box.biggest),
                     ),
                   ),
-                  if (!corner)
-                    Positioned(
-                      left: 10,
-                      top: 6,
-                      child: Stud(Glyph.back, label: 'Back', onTap: () => hq.go(back)),
-                    ),
-                ],
-              ),
+                SafeArea(
+                  child: Stack(
+                    children: [
+                      Align(
+                        alignment: wide ? Alignment.centerRight : Alignment.bottomCenter,
+                        child: SizedBox(
+                          width: wide ? 430 : 560,
+                          child: SingleChildScrollView(
+                            reverse: !wide && corner,
+                            padding: EdgeInsets.fromLTRB(
+                              12,
+                              wide ? 24 : box.maxHeight * (corner ? 0.3 : 0.2),
+                              12,
+                              14,
+                            ),
+                            child: body,
+                          ),
+                        ),
+                      ),
+                      if (!corner)
+                        Positioned(
+                          left: 10,
+                          top: 6,
+                          child: Stud(Glyph.back, label: 'Back', onTap: () => hq.go(back)),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -135,8 +146,7 @@ class _Corner extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const _Title(),
-        gap,
+        if (hq.world == null) ...[const _Title(), gap],
         if (!s.trained && s.totals.played == 0) ...[
           Plank(
             text: 'Boot camp',

@@ -108,6 +108,11 @@ class _ShellState extends State<Shell> with WidgetsBindingObserver {
                 builder: (context, box) {
                   w.rig.resize(box.maxWidth / box.maxHeight);
                   _pace.wanted = hq.store.quality;
+                  if (hq.match == null) {
+                    w.rig
+                      ..coverRight = box.wide ? 430 / box.maxWidth : 0
+                      ..coverBottom = box.wide ? 0 : 0.5;
+                  }
                   return SceneView(
                     w.scene,
                     warmUp: true,

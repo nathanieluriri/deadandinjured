@@ -285,9 +285,9 @@ class Battlefield implements Field {
     scene
       ..skybox = Skybox(sky)
       ..environment = EnvironmentMap.fromSky(sky)
-      ..environmentIntensity = 1.0
+      ..environmentIntensity = 1.3
       ..toneMapping = ToneMappingMode.aces
-      ..exposure = 1.1
+      ..exposure = 1.2
       ..directionalLight = DirectionalLight(
         direction: -toSun,
         color: linear(0xffa35f),
@@ -493,6 +493,29 @@ class Battlefield implements Field {
   ({double x, double y})? onScreen(P3 p, double width, double height) {
     final v = rig.camera().worldToScreen(at(p), Size2D(width, height));
     return v == null ? null : (x: v.x, y: v.y);
+  }
+
+  /// The painted planks in the corner, by the way they point.
+  static const _signs = {
+    'solo': (0.35, 2.3),
+    'friend': (-2.74, 2.02),
+    'quick': (-0.45, 1.74),
+    'board': (-2.55, 1.46),
+    'drill': (0.05, 1.18),
+  };
+
+  /// Which plank was pressed at this point of a view this big.
+  String? signAt(double x, double y, double width, double height) {
+    for (final MapEntry(:key, value: (yaw, h)) in _signs.entries) {
+      final a = onScreen((-15.85, h, 9.55), width, height);
+      final b = onScreen((-15.85 + math.cos(yaw) * 1.5, h, 9.55 - math.sin(yaw) * 1.5), width, height);
+      if (a == null || b == null) continue;
+      final dx = b.x - a.x, dy = b.y - a.y;
+      final t = (((x - a.x) * dx + (y - a.y) * dy) / math.max(1, dx * dx + dy * dy)).clamp(0.0, 1.0);
+      final ox = x - a.x - dx * t, oy = y - a.y - dy * t;
+      if (ox * ox + oy * oy < 18 * 18) return key;
+    }
+    return null;
   }
 
   // ---- the draw

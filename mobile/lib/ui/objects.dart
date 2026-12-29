@@ -252,13 +252,15 @@ class _PaperPainter extends CustomPainter {
         path,
         Paint()
           ..shader = LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
             colors: [
-              Color.lerp(color, const Color(0xffffffff), 0.25)!,
+              Color.lerp(color, const Color(0xffffffff), 0.2)!,
               color,
-              Color.lerp(color, Tone.brassDark, 0.16)!,
+              color,
+              Color.lerp(color, Tone.brassDark, 0.14)!,
             ],
+            stops: const [0, 0.12, 0.8, 1],
           ).createShader(Offset.zero & size),
       )
       ..save()

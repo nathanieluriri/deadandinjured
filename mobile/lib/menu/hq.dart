@@ -92,6 +92,22 @@ class Hq extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// A press on the world itself, in the corner.
+  void touch(Offset at, Size size) {
+    switch (world?.signAt(at.dx, at.dy, size.width, size.height)) {
+      case 'solo':
+        go(Place.war);
+      case 'friend':
+        go(Place.signals);
+      case 'quick':
+        go(Place.radio);
+      case 'board':
+        go(Place.board);
+      case 'drill':
+        drill();
+    }
+  }
+
   // ---- matches
 
   String get me => api.player?.name ?? (store.name.isEmpty ? 'You' : store.name);
