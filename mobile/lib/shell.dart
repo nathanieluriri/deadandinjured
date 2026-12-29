@@ -358,8 +358,9 @@ class _Pace {
       _good = 0;
       _scale = math.min(1, _scale + 0.06);
     }
-    if (const bool.fromEnvironment('FIELD_LOG'))
+    if (const bool.fromEnvironment('FIELD_LOG')) {
       debugPrint('pace ${(mean * 1000).round()} ms, scale $_scale');
+    }
     if (_scale != was) w.renderScale = _scale;
   }
 }
