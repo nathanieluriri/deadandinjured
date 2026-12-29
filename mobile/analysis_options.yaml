@@ -1,0 +1,13 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - flutter_scene_generated/**
+    - packages/**
+
+formatter:
+  page_width: 110
