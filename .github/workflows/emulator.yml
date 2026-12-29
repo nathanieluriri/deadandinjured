@@ -26,21 +26,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: flat, api: 34, defines: "--dart-define FLAT=true" }
-          - { name: flat-no-gpu, api: 34, gpu: "false", defines: "--dart-define FLAT=true" }
-          - { name: flat-api30, api: 30, defines: "--dart-define FLAT=true" }
-          - { name: 3d-noshadow, api: 34, defines: "--dart-define FIELD_TRY=noshadow" }
-          - { name: 3d-noenv, api: 34, defines: "--dart-define FIELD_TRY=noenv" }
-          - { name: 3d-nofog, api: 34, defines: "--dart-define FIELD_TRY=nofog" }
-          - { name: 3d-api30, api: 30, defines: "" }
+          - { name: shadow-1, gpu: swiftshader_indirect, api: 34, defines: "--dart-define FIELD_LOG=true " }
+          - { name: shadow-2, gpu: swiftshader_indirect, api: 34, defines: "--dart-define FIELD_LOG=true " }
+          - { name: noshadow-1, gpu: swiftshader_indirect, api: 34, defines: "--dart-define FIELD_LOG=true --dart-define FIELD_TRY=noshadow" }
+          - { name: noshadow-2, gpu: swiftshader_indirect, api: 34, defines: "--dart-define FIELD_LOG=true --dart-define FIELD_TRY=noshadow" }
+          - { name: shadow-guest, gpu: guest, api: 34, defines: "--dart-define FIELD_LOG=true " }
+          - { name: noshadow-guest, gpu: guest, api: 34, defines: "--dart-define FIELD_LOG=true --dart-define FIELD_TRY=noshadow" }
+          - { name: flat-guest, gpu: guest, api: 34, defines: "--dart-define FIELD_LOG=true --dart-define FLAT=true" }
+          - { name: flat-swangle, gpu: swangle_indirect, api: 34, defines: "--dart-define FIELD_LOG=true --dart-define FLAT=true" }
+          - { name: flat-api35, gpu: swiftshader_indirect, api: 35, defines: "--dart-define FIELD_LOG=true --dart-define FLAT=true" }
     steps:
       - uses: actions/checkout@v7
       - uses: subosito/flutter-action@v2
         with: { flutter-version: 3.50.4, cache: true }
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
-      - if: matrix.gpu == 'false'
-        run: python3 -c "import re;p='android/app/src/main/AndroidManifest.xml';s=open(p).read();s=re.sub(r'(EnableFlutterGPU\"\s+android:value=\")true',r'\1false',s);open(p,'w').write(s)" && grep -A1 EnableFlutterGPU android/app/src/main/AndroidManifest.xml
       - run: flutter build apk --release --target-platform android-x64 ${{ matrix.defines }}
       - name: Let the emulator use the machine's own processor
         run: |
@@ -55,7 +55,7 @@ jobs:
           cores: 4
           ram-size: 3072M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
           working-directory: mobile
           script: tools/emulator.sh build/app/outputs/flutter-apk/app-release.apk build/emulator
       - uses: actions/upload-artifact@v7
