@@ -12,7 +12,7 @@
 | Report, block, delete account | Built. Needs the server update in `release.md` |
 | Google and Apple sign-in | Built on both sides, hidden until the owner's account IDs are set |
 | Shorebird patches | Built in, idle until the owner runs `shorebird init` |
-| Windows, macOS, iOS, Android, Linux, web | Built by the App workflow on GitHub |
+| Windows, macOS, iOS, Android, Linux, web | All six build in the App workflow on GitHub. Only Linux and web have been run and looked at, plus the first screens on an Android emulator |
 
 ![A battle, the scope, a cracked code and the report](app-desktop.jpg)
 
@@ -21,7 +21,7 @@ Pictures come from a machine without a graphics chip, where the app drops its ow
 ### Found on the Android emulator
 
 - **No shadows on Android's OpenGL path.** With them on, everything lit came out blank; with them off, it drew at once. Phones with Vulkan keep them. The cause inside `flutter_scene` 0.25.1 is not known, so try again after an upgrade.
-- The emulator for Android 14 (API 34) quits by itself after a minute or two of steady drawing, even with the 3D off. The check uses Android 15.
+- **No lesson has been played through on Android.** On GitHub's machines the emulator program itself quits soon after steady drawing starts, on Android 14 and 15, with the 3D on or off, with sound on or off. The app logs no crash. The cause is unknown, so a real phone must settle it. Seen working there: start, loading, the home screen with the 3D field, the campaign list, the sign-up sheet and the first lesson opening.
 - `package_info_plus` failed in the release build, so the version is a constant in `lib/platform/updater.dart`, kept equal to `pubspec.yaml` by a test. Change both together.
 
 ### Not done

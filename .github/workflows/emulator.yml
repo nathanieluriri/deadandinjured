@@ -1,9 +1,8 @@
 name: Android emulator
 
+# Run by hand. GitHub's emulator quits by itself soon after a match starts, so expect a failure:
+# it is useful for its pictures of the first screens. See mobile/docs/build-notes.md.
 on:
-  push:
-    branches: [master, "claude/**"]
-    paths: [mobile/lib/**, mobile/packages/**, mobile/android/**, mobile/pubspec.yaml, mobile/tools/emulator.sh, .github/workflows/emulator.yml]
   workflow_dispatch:
 
 concurrency:
@@ -26,8 +25,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: field-34, api: 34, tap: 995, defines: "" }
-          - { name: flat-34, api: 34, tap: 995, defines: "--dart-define FLAT=true" }
           - { name: field-35, api: 35, tap: 916, defines: "" }
           - { name: flat-35, api: 35, tap: 916, defines: "--dart-define FLAT=true" }
     steps:
@@ -36,7 +33,7 @@ jobs:
         with: { flutter-version: 3.50.4, cache: true }
       - uses: actions/setup-java@v6
         with: { distribution: temurin, java-version: 17 }
-      - run: flutter build apk --release --target-platform android-x64 --dart-define LOG_LESSONS=true --dart-define MUTE=true ${{ matrix.defines }}
+      - run: flutter build apk --release --target-platform android-x64 --dart-define LOG_LESSONS=true ${{ matrix.defines }}
       - name: Let the emulator use the machine's own processor
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
