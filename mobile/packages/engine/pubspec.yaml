@@ -1,0 +1,9 @@
+name: engine
+description: The rules, match, computer and drill of Dead & Injured, ported from web/src/shared.
+publish_to: none
+version: 1.0.0
+environment:
+  sdk: ^3.14.0
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.0
