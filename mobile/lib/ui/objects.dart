@@ -248,21 +248,7 @@ class _PaperPainter extends CustomPainter {
           ..color = const Color(0x80000000)
           ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7),
       )
-      ..drawPath(
-        path,
-        Paint()
-          ..shader = LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              Color.lerp(color, const Color(0xffffffff), 0.2)!,
-              color,
-              color,
-              Color.lerp(color, Tone.brassDark, 0.14)!,
-            ],
-            stops: const [0, 0.12, 0.8, 1],
-          ).createShader(Offset.zero & size),
-      )
+      ..drawPath(path, Paint()..color = color)
       ..save()
       ..clipPath(path);
     final r = math.Random(5);

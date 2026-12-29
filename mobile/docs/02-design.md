@@ -66,7 +66,7 @@ These are the web game's places, plus a campaign map on the war room table and t
 
 ## The match, portrait
 
-Portrait only for 1.0. Heights are for a 390 x 844 screen.
+Phones stay in portrait. A window wider than it is tall (computers, tablets on their side) keeps the field on the left and docks the same console in a column on the right, with the notebook always open. Heights are for a 390 x 844 screen.
 
 ```
 +--------------------------------------+

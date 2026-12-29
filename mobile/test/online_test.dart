@@ -9,6 +9,7 @@ import 'package:deadandinjured/match/field.dart';
 import 'package:deadandinjured/net/api.dart';
 import 'package:deadandinjured/net/remote.dart';
 import 'package:engine/engine.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 Future<void> until(bool Function() done, String what) async {
@@ -23,6 +24,8 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   // The test binding blocks the network, which is what this file is about.
   HttpOverrides.global = null;
+  setUp(() => debugDefaultTargetPlatformOverride = TargetPlatform.linux);
+  tearDown(() => debugDefaultTargetPlatformOverride = null);
   final server = Platform.environment['SERVER_UNDER_TEST'];
   final tag = DateTime.now().millisecondsSinceEpoch.toRadixString(36).substring(3);
 

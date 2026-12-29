@@ -147,6 +147,10 @@ class _Corner extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         if (hq.world == null) ...[const _Title(), gap],
+        if (hq.api.notice.isNotEmpty) ...[
+          Paper(torn: true, child: Text(hq.api.notice, style: Type.typed)),
+          gap,
+        ],
         if (!s.trained && s.totals.played == 0) ...[
           Plank(
             text: 'Boot camp',
@@ -1040,7 +1044,7 @@ class _About extends StatelessWidget {
       listenable: hq.updater,
       builder: (context, _) => Text(
         [
-          'Version ${const String.fromEnvironment('VERSION', defaultValue: '1.0.0')}',
+          if (hq.updater.version.isNotEmpty) 'Version ${hq.updater.version}',
           if (hq.updater.patch != null) 'patch ${hq.updater.patch}',
           if (hq.updater.ready) 'a new patch starts with the next launch',
         ].join(', '),

@@ -656,13 +656,12 @@ class _ScopePainter extends CustomPainter {
       ..drawLine(c - Offset(0, r), c - Offset(0, r * 0.12), p)
       ..drawLine(c + Offset(0, r), c + Offset(0, r * 0.12), p)
       ..drawCircle(c, 2, Paint()..color = Tone.dead)
-      ..drawCircle(
-        c,
-        r,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 7
-          ..color = const Color(0xff1d1916),
+      ..drawPath(
+        Path()
+          ..fillType = PathFillType.evenOdd
+          ..addOval(Rect.fromCircle(center: c, radius: r + 4))
+          ..addOval(Rect.fromCircle(center: c, radius: r - 3)),
+        Paint()..color = const Color(0xff2a2521),
       );
   }
 

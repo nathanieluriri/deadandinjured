@@ -1,5 +1,7 @@
 # 4. Build plan
 
+> The owner later asked for the whole app without stops, on every operating system, with Shorebird patches. The **Owner** phases below were built straight through; what still needs the owner is listed in [`release.md`](release.md) and [`build-notes.md`](build-notes.md).
+
 Work in order. A phase is done only when every line under **Finish line** has been checked by running it. Record results, measurements and pictures in `mobile/docs/build-notes.md`, and stop for the owner at each phase marked **Owner**.
 
 ## Phase 0: prove the engine on a phone (Owner)

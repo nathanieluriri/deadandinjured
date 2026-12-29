@@ -1,5 +1,28 @@
 # Build notes
 
+## Where it stands
+
+| Part | State |
+|---|---|
+| Match, notebook, supplies, last stand, clocks, taunts | Built. A battle was played on the Linux build; a whole drill is played by the tests at six screen sizes and two text sizes |
+| Boot camp, skirmish against three commanders | Built |
+| Campaign: 24 battles, 72 medals | Built. An automated player proves every battle can be won and every par beaten |
+| Ranks, 30 medals, uniforms, inks, replays, daily code | Built |
+| Friend rooms, quick match, reconnect, rematch, accounts | Built. Tested with two apps against the local server |
+| Report, block, delete account | Built. Needs the server update in `release.md` |
+| Google and Apple sign-in | Built on both sides, hidden until the owner's account IDs are set |
+| Shorebird patches | Built in, idle until the owner runs `shorebird init` |
+| Windows, macOS, iOS, Android, Linux, web | Built by the App workflow on GitHub |
+
+### Not done
+
+- **Speed on a real phone.** Nothing here has run on one. The app lowers its own resolution when frames run late, but only a phone can prove 60 fps. Steps are under Phase 0.
+- **Push notifications.** They need the owner's Firebase and Apple accounts.
+- **Languages.** The text is in English, inside the screens.
+- **The daily code has no server.** Every phone works out the same code from the date, so it is free to run and works offline. There is no daily leaderboard.
+- **Linux keeps the session in a file only its user can read.** The key store plugin ends the program when no keyring is running.
+- **Invite links open the app on phones and Macs.** On Windows and Linux, type the room code.
+
 ## Phase 0: the field on a phone. Waiting for the owner's phones
 
 Built: the ground, the props, both squads in uniform (eight soldiers, each animating), both cannons, sun with real shadows, dusk sky, fog, smoke, and the `home` camera. A panel shows frames per second, time and memory. **Copy results** puts a minute-by-minute report on the clipboard.

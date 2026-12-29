@@ -94,7 +94,7 @@ Battles are data (`assets/campaign.json`), not code: enemy level, orders, seed, 
 
 ## Not in 1.0
 
-Ads, purchases, a chat box (six fixed taunts are enough and need no moderation), clans, tablets as a separate design (the phone layout scales up), a desktop app. The web game stays as it is.
+Ads, purchases, a chat box (six fixed taunts are enough and need no moderation), clans, tablets as a separate design. The web game stays as it is. A desktop app was on this list until the owner asked for every operating system, so Windows, macOS and Linux are in.
 
 ## How we know it worked
 

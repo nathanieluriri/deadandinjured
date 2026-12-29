@@ -302,7 +302,7 @@ class CameraRig {
 
   PerspectiveCamera camera() {
     final t = _clock, s = _shake * _shake * 0.22 * calm;
-    final drift = 0.012 * calm;
+    final drift = sway > 0 ? 0.0 : 0.012 * calm;
     final yaw =
         _now.yaw +
         math.sin(t * 0.5) * drift +

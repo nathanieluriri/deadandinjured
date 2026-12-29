@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:package_info_plus/package_info_plus.dart';
 
 import 'key_store.dart';
 
@@ -45,6 +47,9 @@ class Api extends ChangeNotifier {
   String? _token;
   Player? player;
 
+  /// A word from the owner, or a request to update.
+  String notice = '';
+
   Map<String, String> get headers => {
     'X-Client': 'app',
     if (_token != null) 'Authorization': 'Bearer $_token',
@@ -78,7 +83,19 @@ class Api extends ChangeNotifier {
     return j;
   }
 
+  Future<void> _news() async {
+    try {
+      final j = await call('/api/app');
+      final build = int.tryParse((await PackageInfo.fromPlatform()).buildNumber) ?? 1;
+      notice = (j['oldest'] as num) > build
+          ? 'This version is too old to play online. Update the game.'
+          : j['notice'] as String? ?? '';
+      if (notice.isNotEmpty) notifyListeners();
+    } catch (_) {}
+  }
+
   Future<void> restore() async {
+    unawaited(_news());
     _token = await _keys.read();
     if (_token == null && !kIsWeb) return;
     try {
