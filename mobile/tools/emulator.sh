@@ -26,7 +26,8 @@ adb logcat -c
 "$ADB" logcat > "$out/log.txt" 2>&1 &
 logger=$!
 adb shell am start -n "$app/.MainActivity"
-sleep 40; shot 1-home
+for i in 1 2 3 4 5 6 7 8; do sleep 8; shot "0-start-$i"; done
+shot 1-home
 adb shell input keyevent 66
 sleep 25; shot 2-lesson
 for code in 1234 5678 6782; do

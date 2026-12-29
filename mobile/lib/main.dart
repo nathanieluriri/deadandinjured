@@ -23,7 +23,7 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(['fonts'], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   final hq = Hq(store: await Store.load(), sound: Sound(), api: Api(), updater: Updater());
-  runApp(DeadAndInjured(hq));
+  runApp(DeadAndInjured(hq, three: !const bool.fromEnvironment('FLAT')));
 }
 
 class DeadAndInjured extends StatelessWidget {
